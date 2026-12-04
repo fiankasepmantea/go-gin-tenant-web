@@ -29,11 +29,14 @@ export function EditUserDialog({
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    const payload = {
+    // The picker can only show the group of the user when the signed-in user may read the groups. Without that, the
+    // group is left out of the request (it stays as it is) instead of being sent as "" (which removes it).
+    const canPickGroup = !user.group_id || groups.some((g) => g.group_id === user.group_id);
+    const payload: Record<string, string> = {
       name: String(f.get("name") ?? "").trim(),
       email: String(f.get("email") ?? "").trim(),
-      group_id: String(f.get("group_id") ?? ""), // "" removes the user from the group
     };
+    if (canPickGroup) payload.group_id = String(f.get("group_id") ?? ""); // "" removes the user from the group
 
     setPending(true);
     setError(null);

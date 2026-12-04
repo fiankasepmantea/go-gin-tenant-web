@@ -22,6 +22,7 @@ export function GroupDialog({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
+  const [visibility, setVisibility] = useState<"tenant" | "group">(group?.user_visibility ?? "tenant");
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -29,6 +30,7 @@ export function GroupDialog({
     const payload = {
       name: String(f.get("name") ?? "").trim(),
       description: String(f.get("description") ?? "").trim(),
+      user_visibility: visibility,
     };
 
     setPending(true);
@@ -88,6 +90,20 @@ export function GroupDialog({
             maxLength={500}
             autoComplete="off"
           />
+        </div>
+        <div className="field">
+          <label htmlFor="group-visibility">{t("groups.visibility")}</label>
+          <select
+            id="group-visibility"
+            name="user_visibility"
+            className="select"
+            value={visibility}
+            onChange={(e) => setVisibility(e.target.value === "group" ? "group" : "tenant")}
+          >
+            <option value="tenant">{t("groups.visibilityTenant")}</option>
+            <option value="group">{t("groups.visibilityGroup")}</option>
+          </select>
+          <span className="muted">{t(visibility === "group" ? "groups.visibilityGroupHelp" : "groups.visibilityTenantHelp")}</span>
         </div>
         <div className="dialog-actions">
           <button type="button" className="btn" onClick={onClose}>

@@ -210,7 +210,7 @@ export function UsersView() {
                   </td>
                   <td className="mono" data-label="Username">{u.username}</td>
                   <td className={u.group_id ? undefined : "muted"} data-label={t("users.group")}>
-                    {u.group_id ? (groupName.get(u.group_id) ?? "…") : t("users.noGroup")}
+                    {u.group_id ? (u.group_name ?? groupName.get(u.group_id) ?? "…") : t("users.noGroup")}
                   </td>
                   <td data-label={t("users.status")}>
                     <span className={u.is_active ? "badge badge-ok" : "badge"}>

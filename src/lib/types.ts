@@ -47,6 +47,8 @@ export interface User {
   email: string;
   name: string;
   group_id: string | null;
+  // Name of the group, sent by the API with every user (null: no group). Absent on an older API.
+  group_name?: string | null;
   is_active: boolean;
   level: string;
   created_at: string;
@@ -57,6 +59,9 @@ export interface Group {
   group_id: string;
   name: string;
   description: string;
+  // Which users the members see in the user list: every user of the tenant, or only their own group.
+  // Absent on an older API, which shows the whole tenant.
+  user_visibility?: "tenant" | "group";
 }
 
 export interface ImportResult {
