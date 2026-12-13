@@ -32,10 +32,11 @@ export function EditUserDialog({
     // The picker can only show the group of the user when the signed-in user may read the groups. Without that, the
     // group is left out of the request (it stays as it is) instead of being sent as "" (which removes it).
     const canPickGroup = !user.group_id || groups.some((g) => g.group_id === user.group_id);
-    const payload: Record<string, string> = {
+    const payload: Record<string, string | number> = {
       name: String(f.get("name") ?? "").trim(),
       email: String(f.get("email") ?? "").trim(),
     };
+    payload.group_rank = Number(f.get("group_rank") ?? 0);
     if (canPickGroup) payload.group_id = String(f.get("group_id") ?? ""); // "" removes the user from the group
 
     setPending(true);
@@ -103,6 +104,24 @@ export function EditUserDialog({
               </option>
             ))}
           </select>
+        </div>
+        <div className="field">
+          <label htmlFor="edit-rank">{t("users.rank")}</label>
+          <input
+            id="edit-rank"
+            name="group_rank"
+            type="number"
+            className="input"
+            min={0}
+            max={1000}
+            step={1}
+            defaultValue={user.group_rank ?? 0}
+            required
+            aria-describedby="edit-rank-help"
+          />
+          <span id="edit-rank-help" className="muted">
+            {t("users.rankHelp")}
+          </span>
         </div>
         <div className="dialog-actions">
           <button type="button" className="btn" onClick={onClose}>

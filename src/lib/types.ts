@@ -49,6 +49,9 @@ export interface User {
   group_id: string | null;
   // Name of the group, sent by the API with every user (null: no group). Absent on an older API.
   group_name?: string | null;
+  // Level in the group, 0-1000: in a group whose members see only their own group, a user sees the users of
+  // lower or equal level. Absent on an older API.
+  group_rank?: number;
   is_active: boolean;
   level: string;
   created_at: string;
