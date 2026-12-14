@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { ApiError, bff } from "@/lib/api";
-import type { Group, User } from "@/lib/types";
+import type { Group, Unit, User } from "@/lib/types";
 import { ruleText, useI18n } from "@/i18n/provider";
 import { Dialog } from "./Dialog";
 
@@ -12,12 +12,14 @@ export function EditUserDialog({
   open,
   user,
   groups,
+  units,
   onClose,
   onSaved,
 }: {
   open: boolean;
   user: User;
   groups: Group[];
+  units: Unit[];
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -37,6 +39,9 @@ export function EditUserDialog({
       email: String(f.get("email") ?? "").trim(),
     };
     payload.group_rank = Number(f.get("group_rank") ?? 0);
+    // Same for the unit: without the list of units (no permission to read them) the unit stays as it is.
+    const canPickUnit = units.length > 0 && (!user.unit_id || units.some((u) => u.unit_id === user.unit_id));
+    if (canPickUnit) payload.unit_id = String(f.get("unit_id") ?? ""); // "" removes the user from the unit
     if (canPickGroup) payload.group_id = String(f.get("group_id") ?? ""); // "" removes the user from the group
 
     setPending(true);
@@ -105,6 +110,19 @@ export function EditUserDialog({
             ))}
           </select>
         </div>
+        {units.length > 0 && (
+          <div className="field">
+            <label htmlFor="edit-unit">{t("form.unit")}</label>
+            <select id="edit-unit" name="unit_id" className="select" defaultValue={user.unit_id ?? ""}>
+              <option value="">{t("users.noUnit")}</option>
+              {units.map((u) => (
+                <option key={u.unit_id} value={u.unit_id}>
+                  {u.code} · {u.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         <div className="field">
           <label htmlFor="edit-rank">{t("users.rank")}</label>
           <input

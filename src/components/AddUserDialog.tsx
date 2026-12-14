@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { ApiError, bff } from "@/lib/api";
-import type { Group } from "@/lib/types";
+import type { Group, Unit } from "@/lib/types";
 import { ruleText, useI18n } from "@/i18n/provider";
 import { Dialog } from "./Dialog";
 import { PasswordInput } from "./PasswordInput";
@@ -10,11 +10,13 @@ import { PasswordInput } from "./PasswordInput";
 export function AddUserDialog({
   open,
   groups,
+  units,
   onClose,
   onCreated,
 }: {
   open: boolean;
   groups: Group[];
+  units: Unit[];
   onClose: () => void;
   onCreated: () => void;
 }) {
@@ -35,6 +37,9 @@ export function AddUserDialog({
       is_active: f.get("is_active") === "on",
     };
     if (groupId) payload.group_id = groupId;
+    // Left out when no unit is chosen: a user who creates users in a unit gets the own unit by default.
+    const unitId = String(f.get("unit_id") ?? "");
+    if (unitId) payload.unit_id = unitId;
     payload.group_rank = Number(f.get("group_rank") ?? 0);
 
     setPending(true);
@@ -102,6 +107,19 @@ export function AddUserDialog({
             ))}
           </select>
         </div>
+        {units.length > 0 && (
+          <div className="field">
+            <label htmlFor="add-unit">{t("form.unit")}</label>
+            <select id="add-unit" name="unit_id" className="select" defaultValue="">
+              <option value="">{t("users.noUnit")}</option>
+              {units.map((u) => (
+                <option key={u.unit_id} value={u.unit_id}>
+                  {u.code} · {u.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         <div className="field">
           <label htmlFor="add-rank">{t("users.rank")}</label>
           <input

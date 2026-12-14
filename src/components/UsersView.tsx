@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { bff } from "@/lib/api";
-import type { Envelope, Group, Me, Page, User } from "@/lib/types";
+import type { Envelope, Group, Me, Page, Unit, User } from "@/lib/types";
 import { useI18n } from "@/i18n/provider";
 import { AddUserDialog } from "./AddUserDialog";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -25,6 +25,7 @@ export function UsersView() {
 
   const [data, setData] = useState<Page<User> | null>(null);
   const [groups, setGroups] = useState<Group[]>([]);
+  const [units, setUnits] = useState<Unit[]>([]);
   const [meId, setMeId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -43,6 +44,10 @@ export function UsersView() {
     bff<Envelope<Page<Group>>>("groups?per_page=100&sort=name", { signal: ctl.signal })
       .then((r) => setGroups(r.data.data))
       .catch(() => undefined); // the table still works without group names
+    // Units are for administrators; without permission the unit picker is simply not shown.
+    bff<Envelope<Page<Unit>>>("units?per_page=100&sort=code", { signal: ctl.signal })
+      .then((r) => setUnits(r.data.data))
+      .catch(() => undefined);
     bff<Me>("auth/me", { signal: ctl.signal })
       .then((r) => setMeId(r.user_id))
       .catch(() => undefined);
@@ -212,6 +217,7 @@ export function UsersView() {
                   <td className={u.group_id ? undefined : "muted"} data-label={t("users.group")}>
                     {u.group_id ? (u.group_name ?? groupName.get(u.group_id) ?? "…") : t("users.noGroup")}
                     {u.group_id && (u.group_rank ?? 0) > 0 ? ` · ${t("users.rankShort")} ${u.group_rank}` : ""}
+                    {u.unit_name ? ` · ${u.unit_name}` : ""}
                   </td>
                   <td data-label={t("users.status")}>
                     <span className={u.is_active ? "badge badge-ok" : "badge"}>
@@ -271,8 +277,8 @@ export function UsersView() {
         </div>
       </div>
 
-      {addOpen && <AddUserDialog open groups={groups} onClose={() => setAddOpen(false)} onCreated={reload} />}
-      {editing && <EditUserDialog open user={editing} groups={groups} onClose={() => setEditing(null)} onSaved={reload} />}
+      {addOpen && <AddUserDialog open groups={groups} units={units} onClose={() => setAddOpen(false)} onCreated={reload} />}
+      {editing && <EditUserDialog open user={editing} groups={groups} units={units} onClose={() => setEditing(null)} onSaved={reload} />}
       {importOpen && <ImportDialog open onClose={() => setImportOpen(false)} onImported={reload} />}
       {pending && (
         <ConfirmDialog

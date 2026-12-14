@@ -34,6 +34,9 @@ export function AppShell({ tenant, children }: { tenant: string; children: React
           <Link href="/groups" aria-current={pathname.startsWith("/groups") ? "page" : undefined}>
             {t("nav.groups")}
           </Link>
+          <Link href="/units" aria-current={pathname.startsWith("/units") ? "page" : undefined}>
+            {t("nav.units")}
+          </Link>
           <Link href="/account" aria-current={pathname.startsWith("/account") ? "page" : undefined}>
             {t("nav.account")}
           </Link>
