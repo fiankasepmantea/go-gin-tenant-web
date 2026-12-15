@@ -38,6 +38,8 @@ export function AddUserDialog({
     };
     if (groupId) payload.group_id = groupId;
     // Left out when no unit is chosen: a user who creates users in a unit gets the own unit by default.
+    const extra = f.getAll("extra_group_ids").map(String);
+    if (extra.length > 0) payload.extra_group_ids = extra;
     const unitId = String(f.get("unit_id") ?? "");
     if (unitId) payload.unit_id = unitId;
     payload.group_rank = Number(f.get("group_rank") ?? 0);
@@ -107,6 +109,18 @@ export function AddUserDialog({
             ))}
           </select>
         </div>
+        {groups.length > 1 && (
+          <fieldset className="field">
+            <legend>{t("users.extraGroups")}</legend>
+            {groups.map((g) => (
+              <label key={g.group_id} className="check">
+                <input type="checkbox" name="extra_group_ids" value={g.group_id} />
+                {g.name}
+              </label>
+            ))}
+            <span className="muted">{t("users.extraGroupsHelp")}</span>
+          </fieldset>
+        )}
         {units.length > 0 && (
           <div className="field">
             <label htmlFor="add-unit">{t("form.unit")}</label>

@@ -53,6 +53,8 @@ export interface User {
   // lower or equal level. Absent on an older API.
   group_rank?: number;
   // Unit of the organisation tree (see Unit), with its code and name. Absent on an older API; null: no unit.
+  // More groups of a person with two roles (group_id is the primary one). Absent on an older API.
+  extra_groups?: { group_id: string; name: string }[];
   unit_id?: string | null;
   unit_code?: string | null;
   unit_name?: string | null;

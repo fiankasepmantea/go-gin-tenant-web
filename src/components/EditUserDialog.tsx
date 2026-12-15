@@ -34,7 +34,7 @@ export function EditUserDialog({
     // The picker can only show the group of the user when the signed-in user may read the groups. Without that, the
     // group is left out of the request (it stays as it is) instead of being sent as "" (which removes it).
     const canPickGroup = !user.group_id || groups.some((g) => g.group_id === user.group_id);
-    const payload: Record<string, string | number> = {
+    const payload: Record<string, string | number | string[]> = {
       name: String(f.get("name") ?? "").trim(),
       email: String(f.get("email") ?? "").trim(),
     };
@@ -42,6 +42,10 @@ export function EditUserDialog({
     // Same for the unit: without the list of units (no permission to read them) the unit stays as it is.
     const canPickUnit = units.length > 0 && (!user.unit_id || units.some((u) => u.unit_id === user.unit_id));
     if (canPickUnit) payload.unit_id = String(f.get("unit_id") ?? ""); // "" removes the user from the unit
+    // Same for the extra groups: they are sent only when every one of them is in the list the picker shows.
+    const current = user.extra_groups ?? [];
+    const canPickExtra = current.every((x) => groups.some((g) => g.group_id === x.group_id));
+    if (canPickExtra && groups.length > 1) payload.extra_group_ids = f.getAll("extra_group_ids").map(String);
     if (canPickGroup) payload.group_id = String(f.get("group_id") ?? ""); // "" removes the user from the group
 
     setPending(true);
@@ -110,6 +114,23 @@ export function EditUserDialog({
             ))}
           </select>
         </div>
+        {groups.length > 1 && (
+          <fieldset className="field">
+            <legend>{t("users.extraGroups")}</legend>
+            {groups.map((g) => (
+              <label key={g.group_id} className="check">
+                <input
+                  type="checkbox"
+                  name="extra_group_ids"
+                  value={g.group_id}
+                  defaultChecked={(user.extra_groups ?? []).some((x) => x.group_id === g.group_id)}
+                />
+                {g.name}
+              </label>
+            ))}
+            <span className="muted">{t("users.extraGroupsHelp")}</span>
+          </fieldset>
+        )}
         {units.length > 0 && (
           <div className="field">
             <label htmlFor="edit-unit">{t("form.unit")}</label>

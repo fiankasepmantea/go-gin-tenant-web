@@ -217,6 +217,7 @@ export function UsersView() {
                   <td className={u.group_id ? undefined : "muted"} data-label={t("users.group")}>
                     {u.group_id ? (u.group_name ?? groupName.get(u.group_id) ?? "…") : t("users.noGroup")}
                     {u.group_id && (u.group_rank ?? 0) > 0 ? ` · ${t("users.rankShort")} ${u.group_rank}` : ""}
+                    {(u.extra_groups ?? []).map((x) => ` + ${x.name}`).join("")}
                     {u.unit_name ? ` · ${u.unit_name}` : ""}
                   </td>
                   <td data-label={t("users.status")}>
