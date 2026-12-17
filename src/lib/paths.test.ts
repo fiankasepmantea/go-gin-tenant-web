@@ -7,7 +7,7 @@ describe("isPublicPath", () => {
   });
 
   it("requires a session for everything else", () => {
-    for (const p of ["/", "/users", "/groups", "/account", "/login-admin", "/reset-password/x", "/forgot-password-now"]) {
+    for (const p of ["/", "/users", "/groups", "/units", "/account", "/login-admin", "/reset-password/x", "/forgot-password-now"]) {
       expect(isPublicPath(p), p).toBe(false);
     }
   });

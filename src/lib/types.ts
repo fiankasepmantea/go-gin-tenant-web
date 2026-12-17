@@ -47,6 +47,17 @@ export interface User {
   email: string;
   name: string;
   group_id: string | null;
+  // Name of the group, sent by the API with every user (null: no group). Absent on an older API.
+  group_name?: string | null;
+  // Level in the group, 0-1000: in a group whose members see only their own group, a user sees the users of
+  // lower or equal level. Absent on an older API.
+  group_rank?: number;
+  // Unit of the organisation tree (see Unit), with its code and name. Absent on an older API; null: no unit.
+  // More groups of a person with two roles (group_id is the primary one). Absent on an older API.
+  extra_groups?: { group_id: string; name: string }[];
+  unit_id?: string | null;
+  unit_code?: string | null;
+  unit_name?: string | null;
   is_active: boolean;
   level: string;
   created_at: string;
@@ -57,6 +68,16 @@ export interface Group {
   group_id: string;
   name: string;
   description: string;
+  // Which users the members see in the user list: every user of the tenant, only their own group, or their own
+  // unit and the units below it. Absent on an older API, which shows the whole tenant.
+  user_visibility?: "tenant" | "group" | "unit";
+}
+
+// A unit of the organisation tree. The code is digits only and builds the tree: 123 is below 1, 12345 below 123.
+export interface Unit {
+  unit_id: string;
+  code: string;
+  name: string;
 }
 
 export interface ImportResult {

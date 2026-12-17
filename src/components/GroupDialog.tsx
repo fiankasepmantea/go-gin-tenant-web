@@ -6,6 +6,14 @@ import type { Group } from "@/lib/types";
 import { ruleText, useI18n } from "@/i18n/provider";
 import { Dialog } from "./Dialog";
 
+type Visibility = "tenant" | "group" | "unit";
+
+const HELP = {
+  tenant: "groups.visibilityTenantHelp",
+  group: "groups.visibilityGroupHelp",
+  unit: "groups.visibilityUnitHelp",
+} as const;
+
 // Creates a group, or edits one when `group` is given. A group has no permissions until you grant some.
 export function GroupDialog({
   open,
@@ -22,6 +30,7 @@ export function GroupDialog({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
+  const [visibility, setVisibility] = useState<Visibility>(group?.user_visibility ?? "tenant");
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -29,6 +38,7 @@ export function GroupDialog({
     const payload = {
       name: String(f.get("name") ?? "").trim(),
       description: String(f.get("description") ?? "").trim(),
+      user_visibility: visibility,
     };
 
     setPending(true);
@@ -88,6 +98,21 @@ export function GroupDialog({
             maxLength={500}
             autoComplete="off"
           />
+        </div>
+        <div className="field">
+          <label htmlFor="group-visibility">{t("groups.visibility")}</label>
+          <select
+            id="group-visibility"
+            name="user_visibility"
+            className="select"
+            value={visibility}
+            onChange={(e) => setVisibility(e.target.value === "group" || e.target.value === "unit" ? e.target.value : "tenant")}
+          >
+            <option value="tenant">{t("groups.visibilityTenant")}</option>
+            <option value="group">{t("groups.visibilityGroup")}</option>
+            <option value="unit">{t("groups.visibilityUnit")}</option>
+          </select>
+          <span className="muted">{t(HELP[visibility])}</span>
         </div>
         <div className="dialog-actions">
           <button type="button" className="btn" onClick={onClose}>

@@ -24,7 +24,9 @@ npm run dev                               # http://localhost:3000
 Sign in with the tenant code, username and password of a tenant user (backend `docs/getting-started.md`, section 5).
 The user's group must be granted the endpoints the screens call (`GET/POST/PATCH/DELETE /api/v1/users`,
 `/users/import`, `/users/import/template`, `GET /api/v1/groups`); a group created with `--all` has them. Without the
-groups grant the table still works, but group names show as "…" and the group filter is empty.
+groups grant the table still works: group names come with every user (`group_name`), only the group filter and the group
+pickers are empty. Each group also has a "Users this group can see" setting (`user_visibility`): `tenant` shows its
+members every user of the tenant, `group` only the users of their own group (needs a backend with migration 000014). A user also has a level in the group (`group_rank`, 0-1000, migration 000015): in a `group` group a user sees the users of lower or equal level, so a manager sees the staff and the staff does not see the manager. For one organisation with a tree of units (Mabes, Polda, Polres, Polsek) there is a Units page (`/units`, administrators) and a third visibility, `unit`: members see their own unit and every unit below it (needs migration 000016). A person with two roles gets extra groups (checkboxes in the user dialogs, `extra_group_ids`, needs migration 000017): permissions add up and the widest visibility wins. A user has a unit, chosen in the user dialogs when the signed-in user may read `/units`.
 
 | Command | Does |
 |---|---|

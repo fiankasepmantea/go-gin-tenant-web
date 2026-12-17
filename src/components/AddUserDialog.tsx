@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { ApiError, bff } from "@/lib/api";
-import type { Group } from "@/lib/types";
+import type { Group, Unit } from "@/lib/types";
 import { ruleText, useI18n } from "@/i18n/provider";
 import { Dialog } from "./Dialog";
 import { PasswordInput } from "./PasswordInput";
@@ -10,11 +10,13 @@ import { PasswordInput } from "./PasswordInput";
 export function AddUserDialog({
   open,
   groups,
+  units,
   onClose,
   onCreated,
 }: {
   open: boolean;
   groups: Group[];
+  units: Unit[];
   onClose: () => void;
   onCreated: () => void;
 }) {
@@ -35,6 +37,12 @@ export function AddUserDialog({
       is_active: f.get("is_active") === "on",
     };
     if (groupId) payload.group_id = groupId;
+    // Left out when no unit is chosen: a user who creates users in a unit gets the own unit by default.
+    const extra = f.getAll("extra_group_ids").map(String);
+    if (extra.length > 0) payload.extra_group_ids = extra;
+    const unitId = String(f.get("unit_id") ?? "");
+    if (unitId) payload.unit_id = unitId;
+    payload.group_rank = Number(f.get("group_rank") ?? 0);
 
     setPending(true);
     setError(null);
@@ -100,6 +108,49 @@ export function AddUserDialog({
               </option>
             ))}
           </select>
+        </div>
+        {groups.length > 1 && (
+          <fieldset className="field">
+            <legend>{t("users.extraGroups")}</legend>
+            {groups.map((g) => (
+              <label key={g.group_id} className="check">
+                <input type="checkbox" name="extra_group_ids" value={g.group_id} />
+                {g.name}
+              </label>
+            ))}
+            <span className="muted">{t("users.extraGroupsHelp")}</span>
+          </fieldset>
+        )}
+        {units.length > 0 && (
+          <div className="field">
+            <label htmlFor="add-unit">{t("form.unit")}</label>
+            <select id="add-unit" name="unit_id" className="select" defaultValue="">
+              <option value="">{t("users.noUnit")}</option>
+              {units.map((u) => (
+                <option key={u.unit_id} value={u.unit_id}>
+                  {u.code} · {u.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+        <div className="field">
+          <label htmlFor="add-rank">{t("users.rank")}</label>
+          <input
+            id="add-rank"
+            name="group_rank"
+            type="number"
+            className="input"
+            min={0}
+            max={1000}
+            step={1}
+            defaultValue={0}
+            required
+            aria-describedby="add-rank-help"
+          />
+          <span id="add-rank-help" className="muted">
+            {t("users.rankHelp")}
+          </span>
         </div>
         <label className="check">
           <input type="checkbox" name="is_active" defaultChecked />
