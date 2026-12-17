@@ -27,6 +27,10 @@ export function EditUserDialog({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
+  // Without permission to read the groups (or the units) the picker cannot list them, so the current value is shown
+  // read-only instead of an empty "No group". The request leaves it out then (see onSubmit), so it stays as it is.
+  const groupLocked = !!user.group_id && !groups.some((g) => g.group_id === user.group_id);
+  const unitLocked = !!user.unit_id && !units.some((u) => u.unit_id === user.unit_id);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -105,14 +109,20 @@ export function EditUserDialog({
         {field("email", t("users.email"), "email", 254)}
         <div className="field">
           <label htmlFor="edit-group">{t("form.group")}</label>
-          <select id="edit-group" name="group_id" className="select" defaultValue={user.group_id ?? ""}>
-            <option value="">{t("users.noGroup")}</option>
-            {groups.map((g) => (
-              <option key={g.group_id} value={g.group_id}>
-                {g.name}
-              </option>
-            ))}
-          </select>
+          {groupLocked ? (
+            <select id="edit-group" className="select" disabled value={user.group_id ?? ""}>
+              <option value={user.group_id ?? ""}>{user.group_name ?? user.group_id}</option>
+            </select>
+          ) : (
+            <select id="edit-group" name="group_id" className="select" defaultValue={user.group_id ?? ""}>
+              <option value="">{t("users.noGroup")}</option>
+              {groups.map((g) => (
+                <option key={g.group_id} value={g.group_id}>
+                  {g.name}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
         {groups.length > 1 && (
           <fieldset className="field">
@@ -131,7 +141,18 @@ export function EditUserDialog({
             <span className="muted">{t("users.extraGroupsHelp")}</span>
           </fieldset>
         )}
-        {units.length > 0 && (
+        {unitLocked && (
+          <div className="field">
+            <label htmlFor="edit-unit">{t("form.unit")}</label>
+            <select id="edit-unit" className="select" disabled value={user.unit_id ?? ""}>
+              <option value={user.unit_id ?? ""}>
+                {user.unit_code ? `${user.unit_code} · ` : ""}
+                {user.unit_name ?? user.unit_id}
+              </option>
+            </select>
+          </div>
+        )}
+        {units.length > 0 && !unitLocked && (
           <div className="field">
             <label htmlFor="edit-unit">{t("form.unit")}</label>
             <select id="edit-unit" name="unit_id" className="select" defaultValue={user.unit_id ?? ""}>
