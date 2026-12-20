@@ -28,7 +28,7 @@ export async function clearSession(): Promise<void> {
   const jar = await cookies();
   jar.delete(COOKIE.access);
   jar.delete(COOKIE.refresh);
-  jar.delete(COOKIE.tenant);
+  // The tenant code stays: it is not a secret, and the login page after a sign out starts with it filled in.
 }
 
 // Refresh tokens are single use and the API revokes every session of a user when one is presented twice.

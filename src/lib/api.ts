@@ -1,5 +1,5 @@
 // Browser-side client for the same-origin proxy (src/app/api/bff). It never handles tokens.
-import type { ErrorEnvelope, FieldDetail } from "./types";
+import type { Envelope, ErrorEnvelope, FieldDetail, TenantInfo } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -100,4 +100,36 @@ export function forgotPassword(tenantCode: string, identifier: string): Promise<
 
 export function resetPassword(token: string, newPassword: string): Promise<void> {
   return postPublic("/api/auth/password/reset", { token, new_password: newPassword });
+}
+
+// The picture of a user. The browser can show it with a plain <img>: the proxy adds the token. The file id in the
+// address changes with every new picture, so the browser never shows an old one.
+export function avatarSrc(userId: string, fileId: string): string {
+  return `/api/bff/auth/users/${encodeURIComponent(userId)}/avatar?v=${encodeURIComponent(fileId)}`;
+}
+
+export async function uploadAvatar(userId: string, file: Blob, name = "avatar.webp"): Promise<void> {
+  const body = new FormData();
+  body.append("file", file, name);
+  await bff(`users/${userId}/avatar`, { method: "PUT", body });
+}
+
+// The logo of a tenant is public (the login page shows it before sign-in). `version` changes when it is replaced,
+// so the browser never keeps showing the old one.
+export function logoSrc(code: string, version?: string): string {
+  return `/api/tenant-logo?code=${encodeURIComponent(code)}${version ? `&v=${encodeURIComponent(version)}` : ""}`;
+}
+
+export async function uploadLogo(file: Blob, name = "logo.webp"): Promise<Envelope<TenantInfo>> {
+  const body = new FormData();
+  body.append("file", file, name);
+  return bff<Envelope<TenantInfo>>("tenant/logo", { method: "PUT", body });
+}
+
+export async function removeLogo(): Promise<Envelope<TenantInfo>> {
+  return bff<Envelope<TenantInfo>>("tenant/logo", { method: "DELETE" });
+}
+
+export async function removeAvatar(userId: string): Promise<void> {
+  await bff(`users/${userId}/avatar`, { method: "DELETE" });
 }
