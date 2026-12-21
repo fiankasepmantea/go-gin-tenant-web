@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { bff } from "@/lib/api";
-import type { Envelope, Group, Me, Page, Unit, User } from "@/lib/types";
+import type { Envelope, Group, Me, Page, Position, Unit, User } from "@/lib/types";
 import { useI18n } from "@/i18n/provider";
 import { AddUserDialog } from "./AddUserDialog";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -32,6 +32,7 @@ export function UsersView() {
   const [data, setData] = useState<Page<User> | null>(null);
   const [groups, setGroups] = useState<Group[]>([]);
   const [units, setUnits] = useState<Unit[]>([]);
+  const [positions, setPositions] = useState<Position[]>([]);
   const [meId, setMeId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -54,6 +55,10 @@ export function UsersView() {
     // Units are for administrators; without permission the unit picker is simply not shown.
     bff<Envelope<Page<Unit>>>("units?per_page=100&sort=code", { signal: ctl.signal })
       .then((r) => setUnits(r.data.data))
+      .catch(() => undefined);
+    // Positions: the picker of the user form; without permission it is simply not shown.
+    bff<Envelope<Page<Position>>>("positions?per_page=100&sort=-level", { signal: ctl.signal })
+      .then((r) => setPositions(r.data.data))
       .catch(() => undefined);
     bff<Me>("auth/me", { signal: ctl.signal })
       .then((r) => setMeId(r.user_id))
@@ -234,6 +239,7 @@ export function UsersView() {
                   <td className="mono" data-label="Username">{u.username}</td>
                   <td className={u.group_id ? undefined : "muted"} data-label={t("users.group")}>
                     {u.group_id ? (u.group_name ?? groupName.get(u.group_id) ?? "…") : t("users.noGroup")}
+                    {u.position_name ? ` · ${u.position_name}` : ""}
                     {u.group_id && (u.group_rank ?? 0) > 0 ? ` · ${t("users.rankShort")} ${u.group_rank}` : ""}
                     {(u.extra_groups ?? []).map((x) => ` + ${x.name}`).join("")}
                     {u.unit_name ? ` · ${u.unit_name}` : ""}
@@ -299,8 +305,8 @@ export function UsersView() {
         </div>
       </div>
 
-      {addOpen && <AddUserDialog open groups={groups} units={units} onClose={() => setAddOpen(false)} onCreated={reload} />}
-      {editing && <EditUserDialog open user={editing} groups={groups} units={units} onClose={() => setEditing(null)} onSaved={reload} />}
+      {addOpen && <AddUserDialog open groups={groups} units={units} positions={positions} onClose={() => setAddOpen(false)} onCreated={reload} />}
+      {editing && <EditUserDialog open user={editing} groups={groups} units={units} positions={positions} onClose={() => setEditing(null)} onSaved={reload} />}
       {history && <TransfersDialog open user={history} onClose={() => setHistory(null)} />}
       {importOpen && <ImportDialog open onClose={() => setImportOpen(false)} onImported={reload} />}
       {pending && (

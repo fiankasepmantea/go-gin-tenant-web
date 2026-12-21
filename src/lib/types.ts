@@ -57,6 +57,9 @@ export interface User {
   extra_groups?: { group_id: string; name: string }[];
   // File id of the picture (see GET /auth/users/:id/avatar). Absent on an older API; null: no picture.
   avatar_file_id?: string | null;
+  // Job of the user (see Position) and its name. Absent on an older API; null: none.
+  position_id?: string | null;
+  position_name?: string | null;
   unit_id?: string | null;
   unit_code?: string | null;
   unit_name?: string | null;
@@ -82,6 +85,15 @@ export interface Unit {
   unit_id: string;
   code: string;
   name: string;
+}
+
+// A job of the organisation with its level, 0-1000 (higher is more senior). The level of a user is the level of the
+// position unless it was set by hand.
+export interface Position {
+  position_id: string;
+  name: string;
+  level: number;
+  description: string;
 }
 
 export interface ImportResult {

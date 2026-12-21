@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { ApiError, bff, uploadAvatar } from "@/lib/api";
-import type { Envelope, Group, Unit, User } from "@/lib/types";
+import type { Envelope, Group, Position, Unit, User } from "@/lib/types";
 import { ruleText, useI18n } from "@/i18n/provider";
 import { AvatarField } from "./AvatarField";
 import { Dialog } from "./Dialog";
@@ -12,12 +12,14 @@ export function AddUserDialog({
   open,
   groups,
   units,
+  positions,
   onClose,
   onCreated,
 }: {
   open: boolean;
   groups: Group[];
   units: Unit[];
+  positions: Position[];
   onClose: () => void;
   onCreated: () => void;
 }) {
@@ -36,12 +38,28 @@ export function AddUserDialog({
     .sort((x, y) => (x.default_rank ?? 0) - (y.default_rank ?? 0))
     .map((g) => `${g.name} ${g.default_rank}`)
     .join(" · ");
-  const [rankTouched, setRankTouched] = useState(false);
+  const [manualRank, setManualRank] = useState(false);
+  // With positions the level comes from the position (the master list of jobs); without them, from the group.
+  const [positionId, setPositionId] = useState("");
+  const position = positions.find((p) => p.position_id === positionId);
+  const positionLadder = positions
+    .slice()
+    .sort((x, y) => x.level - y.level)
+    .map((p) => `${p.name} ${p.level}`)
+    .join(" · ");
+
+  function levelFor(group: string, pos: string): number {
+    return positions.find((p) => p.position_id === pos)?.level ?? groups.find((g) => g.group_id === group)?.default_rank ?? 0;
+  }
 
   function pickGroup(id: string) {
     setGroupId(id);
-    if (rankTouched) return;
-    setRank(groups.find((g) => g.group_id === id)?.default_rank ?? 0);
+    if (!manualRank) setRank(levelFor(id, positionId));
+  }
+
+  function pickPosition(id: string) {
+    setPositionId(id);
+    if (!manualRank) setRank(levelFor(groupId, id));
   }
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
@@ -64,8 +82,21 @@ export function AddUserDialog({
     const extra = f.getAll("extra_group_ids").map(String);
     if (extra.length > 0) payload.extra_group_ids = extra;
     const unitId = String(f.get("unit_id") ?? "");
+    if (units.length > 0 && !unitId) {
+      setError(t("users.unitRequired"));
+      return;
+    }
     if (unitId) payload.unit_id = unitId;
-    payload.group_rank = Number(f.get("group_rank") ?? 0);
+    if (positions.length > 0) {
+      const positionId = String(f.get("position_id") ?? "");
+      if (!positionId) {
+        setError(t("users.positionRequired"));
+        return;
+      }
+      payload.position_id = positionId;
+    }
+    // The level is left to the position (or the group) unless it is set by hand as an exception.
+    if (manualRank) payload.group_rank = Number(f.get("group_rank") ?? 0);
 
     setPending(true);
     setError(null);
@@ -134,7 +165,7 @@ export function AddUserDialog({
         {text("email", t("users.email"), { type: "email", maxLength: 254, autoComplete: "off" })}
         {text("password", t("form.password"), { type: "password", minLength: 10, maxLength: 1024, autoComplete: "new-password" })}
         <div className="field">
-          <label htmlFor="add-group">{t("form.group")}</label>
+          <label htmlFor="add-group">{t("users.group")}</label>
           <select id="add-group" name="group_id" className="select" value={groupId} required onChange={(e) => pickGroup(e.target.value)}>
             <option value="" disabled>
               {t("users.chooseGroup")}
@@ -147,22 +178,26 @@ export function AddUserDialog({
           </select>
         </div>
         {groups.length > 1 && (
-          <fieldset className="field">
+          <fieldset className="field" key={groupId}>
             <legend>{t("users.extraGroups")}</legend>
-            {groups.map((g) => (
-              <label key={g.group_id} className="check">
-                <input type="checkbox" name="extra_group_ids" value={g.group_id} />
-                {g.name}
-              </label>
-            ))}
+            {groups
+              .filter((g) => g.group_id !== groupId) // the main group is not an extra one
+              .map((g) => (
+                <label key={g.group_id} className="check">
+                  <input type="checkbox" name="extra_group_ids" value={g.group_id} />
+                  {g.name}
+                </label>
+              ))}
             <span className="muted">{t("users.extraGroupsHelp")}</span>
           </fieldset>
         )}
         {units.length > 0 && (
           <div className="field">
-            <label htmlFor="add-unit">{t("form.unit")}</label>
-            <select id="add-unit" name="unit_id" className="select" defaultValue="">
-              <option value="">{t("users.noUnit")}</option>
+            <label htmlFor="add-unit">{t("users.unit")}</label>
+            <select id="add-unit" name="unit_id" className="select" defaultValue="" required>
+              <option value="" disabled>
+                {t("users.chooseUnit")}
+              </option>
               {units.map((u) => (
                 <option key={u.unit_id} value={u.unit_id}>
                   {u.code} · {u.name}
@@ -171,29 +206,59 @@ export function AddUserDialog({
             </select>
           </div>
         )}
+        {positions.length > 0 && (
+          <div className="field">
+            <label htmlFor="add-position">{t("users.position")}</label>
+            <select
+              id="add-position"
+              name="position_id"
+              className="select"
+              value={positionId}
+              required
+              onChange={(e) => pickPosition(e.target.value)}
+            >
+              <option value="" disabled>
+                {t("users.choosePosition")}
+              </option>
+              {positions.map((p) => (
+                <option key={p.position_id} value={p.position_id}>
+                  {p.name} ({p.level})
+                </option>
+              ))}
+            </select>
+            <span className="muted">{t("users.positionLadder", { list: positionLadder })}</span>
+          </div>
+        )}
         <div className="field">
-          <label htmlFor="add-rank">{t("users.rank")}</label>
-          <input
-            id="add-rank"
-            name="group_rank"
-            type="number"
-            className="input"
-            min={0}
-            max={1000}
-            step={1}
-            value={rank}
-            onChange={(e) => {
-              setRank(Number(e.target.value));
-              setRankTouched(true);
-            }}
-            required
-            disabled={!groupId}
-            aria-describedby="add-rank-help"
-          />
           <span id="add-rank-help" className="muted">
-            {ladder ? `${t("users.rankLadder", { list: ladder })} ` : ""}
-            {groupId ? t("users.rankFromGroup", { n: groups.find((g) => g.group_id === groupId)?.default_rank ?? 0 }) : t("users.rankPickGroup")}
+            {position
+              ? t("users.rankFromPosition", { n: position.level })
+              : `${ladder ? `${t("users.rankLadder", { list: ladder })} ` : ""}${
+                  groupId ? t("users.rankFromGroup", { n: groups.find((g) => g.group_id === groupId)?.default_rank ?? 0 }) : t("users.rankPickGroup")
+                }`}
           </span>
+          <label className="check">
+            <input type="checkbox" checked={manualRank} disabled={!groupId} onChange={(e) => setManualRank(e.target.checked)} />
+            {t("users.rankManual")}
+          </label>
+          {manualRank && (
+            <>
+              <label htmlFor="add-rank">{t("users.rank")}</label>
+              <input
+                id="add-rank"
+                name="group_rank"
+                type="number"
+                className="input"
+                min={0}
+                max={1000}
+                step={1}
+                value={rank}
+                onChange={(e) => setRank(Number(e.target.value))}
+                required
+                aria-describedby="add-rank-help"
+              />
+            </>
+          )}
         </div>
         <label className="check">
           <input type="checkbox" name="is_active" defaultChecked />
