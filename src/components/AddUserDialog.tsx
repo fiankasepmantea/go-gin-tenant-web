@@ -32,8 +32,8 @@ export function AddUserDialog({
   const [groupId, setGroupId] = useState("");
   // The ranks the groups start with, lowest first: it shows where each role sits (the highest is the top).
   const ladder = groups
-    .filter((g) => g.default_rank > 0)
-    .sort((x, y) => x.default_rank - y.default_rank)
+    .filter((g) => (g.default_rank ?? 0) > 0)
+    .sort((x, y) => (x.default_rank ?? 0) - (y.default_rank ?? 0))
     .map((g) => `${g.name} ${g.default_rank}`)
     .join(" · ");
   const [rankTouched, setRankTouched] = useState(false);
