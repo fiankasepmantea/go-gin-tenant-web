@@ -6,6 +6,7 @@ import { login } from "@/lib/api";
 import { useI18n } from "@/i18n/provider";
 import { LangSwitch } from "./LangSwitch";
 import { PasswordInput } from "./PasswordInput";
+import { TenantLogo } from "./TenantLogo";
 
 const CODE_RE = /^[a-z0-9][a-z0-9-]{1,62}$/;
 
@@ -15,10 +16,16 @@ const CODE_RE = /^[a-z0-9][a-z0-9-]{1,62}$/;
 //  - baseDomain without tenant: the address is not a tenant address, so ask for the code and move to its address.
 export function LoginForm({
   tenant,
+  lastTenant,
   baseDomain,
   notice,
+  brand,
 }: {
+  // The public name and logo of the tenant (see brandingOf); absent when it is not known.
+  brand?: { code: string; name: string; hasLogo: boolean };
   tenant?: string;
+  // The tenant used last, to fill the code field in (default mode) or to propose the address (subdomain mode).
+  lastTenant?: string;
   baseDomain?: string;
   notice?: "password-reset" | "password-changed";
 }) {
@@ -44,7 +51,7 @@ export function LoginForm({
   if (baseDomain && !tenant) {
     return (
       <main className="login">
-        <FindTenant baseDomain={baseDomain} />
+        <FindTenant baseDomain={baseDomain} lastTenant={lastTenant} />
       </main>
     );
   }
@@ -54,7 +61,12 @@ export function LoginForm({
       <form className="login-card" onSubmit={onSubmit}>
         <div className="login-head">
           <div>
-            <p className="login-brand">{t("app.name")}</p>
+            {brand?.hasLogo && (
+              <div className="login-logo">
+                <TenantLogo code={brand.code} size="md" />
+              </div>
+            )}
+            <p className="login-brand">{brand?.name ?? t("app.name")}</p>
             <h1>{t("login.title")}</h1>
           </div>
           <LangSwitch />
@@ -80,7 +92,7 @@ export function LoginForm({
         ) : (
           <div className="field">
             <label htmlFor="tenant">{t("login.tenant")}</label>
-            <input id="tenant" name="tenant" className="input mono" autoComplete="organization" required autoCapitalize="none" spellCheck={false} />
+            <input id="tenant" name="tenant" className="input mono" autoComplete="organization" required autoCapitalize="none" spellCheck={false} defaultValue={lastTenant ?? ""} />
           </div>
         )}
         <div className="field">
@@ -103,7 +115,7 @@ export function LoginForm({
   );
 }
 
-function FindTenant({ baseDomain }: { baseDomain: string }) {
+function FindTenant({ baseDomain, lastTenant }: { baseDomain: string; lastTenant?: string }) {
   const { t } = useI18n();
   const [error, setError] = useState<string | null>(null);
 
@@ -135,7 +147,7 @@ function FindTenant({ baseDomain }: { baseDomain: string }) {
       )}
       <div className="field">
         <label htmlFor="tenant">{t("login.tenant")}</label>
-        <input id="tenant" name="tenant" className="input mono" required autoCapitalize="none" spellCheck={false} autoComplete="organization" />
+        <input id="tenant" name="tenant" className="input mono" required autoCapitalize="none" spellCheck={false} autoComplete="organization" defaultValue={lastTenant ?? ""} />
       </div>
       <button type="submit" className="btn btn-primary">
         {t("login.findGo")}

@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { ApiError, bff } from "@/lib/api";
-import type { Group, Unit } from "@/lib/types";
+import { ApiError, bff, uploadAvatar } from "@/lib/api";
+import type { Envelope, Group, Unit, User } from "@/lib/types";
 import { ruleText, useI18n } from "@/i18n/provider";
+import { AvatarField } from "./AvatarField";
 import { Dialog } from "./Dialog";
 import { PasswordInput } from "./PasswordInput";
 
@@ -24,11 +25,33 @@ export function AddUserDialog({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
+  const [picture, setPicture] = useState<{ blob: Blob; name: string } | null>(null);
+  // The level starts with the default of the chosen group. The administrator can change it for an exception; once
+  // he did, choosing another group no longer overwrites it.
+  const [rank, setRank] = useState(0);
+  const [groupId, setGroupId] = useState("");
+  // The ranks the groups start with, lowest first: it shows where each role sits (the highest is the top).
+  const ladder = groups
+    .filter((g) => (g.default_rank ?? 0) > 0)
+    .sort((x, y) => (x.default_rank ?? 0) - (y.default_rank ?? 0))
+    .map((g) => `${g.name} ${g.default_rank}`)
+    .join(" · ");
+  const [rankTouched, setRankTouched] = useState(false);
+
+  function pickGroup(id: string) {
+    setGroupId(id);
+    if (rankTouched) return;
+    setRank(groups.find((g) => g.group_id === id)?.default_rank ?? 0);
+  }
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const groupId = String(f.get("group_id") ?? "");
+    if (!groupId) {
+      setError(t("users.groupRequired"));
+      return;
+    }
     const payload: Record<string, unknown> = {
       username: String(f.get("username") ?? "").trim(),
       email: String(f.get("email") ?? "").trim(),
@@ -36,7 +59,7 @@ export function AddUserDialog({
       password: String(f.get("password") ?? ""),
       is_active: f.get("is_active") === "on",
     };
-    if (groupId) payload.group_id = groupId;
+    payload.group_id = groupId;
     // Left out when no unit is chosen: a user who creates users in a unit gets the own unit by default.
     const extra = f.getAll("extra_group_ids").map(String);
     if (extra.length > 0) payload.extra_group_ids = extra;
@@ -48,7 +71,18 @@ export function AddUserDialog({
     setError(null);
     setFields({});
     try {
-      await bff("users", { method: "POST", body: JSON.stringify(payload) });
+      const created = await bff<Envelope<User>>("users", { method: "POST", body: JSON.stringify(payload) });
+      if (picture) {
+        // The user exists now: a picture that fails does not undo that, it is said and can be added by editing.
+        try {
+          await uploadAvatar(created.data.user_id, picture.blob, picture.name);
+        } catch (err) {
+          onCreated();
+          setError(`${t("avatar.failedAfterCreate")} ${errorText(err)}`);
+          setPicture(null);
+          return;
+        }
+      }
       onCreated();
       onClose();
     } catch (err) {
@@ -94,14 +128,17 @@ export function AddUserDialog({
             {error}
           </div>
         )}
+        <AvatarField userId="" name="" onChoose={setPicture} />
         {text("name", t("users.name"), { maxLength: 100, autoComplete: "off" })}
         {text("username", t("form.username"), { minLength: 3, maxLength: 64, autoCapitalize: "none", autoComplete: "off" })}
         {text("email", t("users.email"), { type: "email", maxLength: 254, autoComplete: "off" })}
         {text("password", t("form.password"), { type: "password", minLength: 10, maxLength: 1024, autoComplete: "new-password" })}
         <div className="field">
           <label htmlFor="add-group">{t("form.group")}</label>
-          <select id="add-group" name="group_id" className="select" defaultValue="">
-            <option value="">{t("users.noGroup")}</option>
+          <select id="add-group" name="group_id" className="select" value={groupId} required onChange={(e) => pickGroup(e.target.value)}>
+            <option value="" disabled>
+              {t("users.chooseGroup")}
+            </option>
             {groups.map((g) => (
               <option key={g.group_id} value={g.group_id}>
                 {g.name}
@@ -144,12 +181,18 @@ export function AddUserDialog({
             min={0}
             max={1000}
             step={1}
-            defaultValue={0}
+            value={rank}
+            onChange={(e) => {
+              setRank(Number(e.target.value));
+              setRankTouched(true);
+            }}
             required
+            disabled={!groupId}
             aria-describedby="add-rank-help"
           />
           <span id="add-rank-help" className="muted">
-            {t("users.rankHelp")}
+            {ladder ? `${t("users.rankLadder", { list: ladder })} ` : ""}
+            {groupId ? t("users.rankFromGroup", { n: groups.find((g) => g.group_id === groupId)?.default_rank ?? 0 }) : t("users.rankPickGroup")}
           </span>
         </div>
         <label className="check">

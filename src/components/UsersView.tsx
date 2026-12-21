@@ -7,7 +7,9 @@ import { useI18n } from "@/i18n/provider";
 import { AddUserDialog } from "./AddUserDialog";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { EditUserDialog } from "./EditUserDialog";
+import { Avatar } from "./Avatar";
 import { ImportDialog } from "./ImportDialog";
+import { TransfersDialog } from "./TransfersDialog";
 
 const PER_PAGE = 20;
 
@@ -20,8 +22,12 @@ export function UsersView() {
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<StatusFilter>("");
   const [groupId, setGroupId] = useState("");
-  const [username, setUsername] = useState(""); // applied value; the API only supports exact filters
+  // The text filters contain the text, ignoring case. The applied values are what the list uses; the drafts are
+  // what is typed.
+  const [username, setUsername] = useState("");
   const [usernameDraft, setUsernameDraft] = useState("");
+  const [nameText, setNameText] = useState("");
+  const [nameDraft, setNameDraft] = useState("");
 
   const [data, setData] = useState<Page<User> | null>(null);
   const [groups, setGroups] = useState<Group[]>([]);
@@ -35,6 +41,7 @@ export function UsersView() {
   const [importOpen, setImportOpen] = useState(false);
   const [pending, setPending] = useState<Pending>(null);
   const [editing, setEditing] = useState<User | null>(null);
+  const [history, setHistory] = useState<User | null>(null);
 
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
 
@@ -60,6 +67,7 @@ export function UsersView() {
     if (status) params.set("is_active", status);
     if (groupId) params.set("group_id", groupId);
     if (username) params.set("username", username);
+    if (nameText) params.set("q", nameText);
 
     setLoading(true);
     bff<Envelope<Page<User>>>(`users?${params.toString()}`, { signal: ctl.signal })
@@ -77,7 +85,7 @@ export function UsersView() {
     return () => ctl.abort();
     // errorText changes with the language; a language switch must not refetch the list.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, status, groupId, username, reloadKey]);
+  }, [page, status, groupId, username, nameText, reloadKey]);
 
   const groupName = useMemo(() => new Map(groups.map((g) => [g.group_id, g.name])), [groups]);
 
@@ -85,6 +93,7 @@ export function UsersView() {
     e.preventDefault();
     setPage(1);
     setUsername(usernameDraft.trim());
+    setNameText(nameDraft.trim());
   }
 
   function clearFilters() {
@@ -93,6 +102,8 @@ export function UsersView() {
     setGroupId("");
     setUsername("");
     setUsernameDraft("");
+    setNameText("");
+    setNameDraft("");
   }
 
   async function setActive(user: User, active: boolean) {
@@ -111,7 +122,7 @@ export function UsersView() {
   const total = data?.total_data ?? 0;
   const from = rows.length === 0 ? 0 : ((data?.curr_page ?? 1) - 1) * PER_PAGE + 1;
   const to = rows.length === 0 ? 0 : from + rows.length - 1;
-  const filtered = Boolean(status || groupId || username);
+  const filtered = Boolean(status || groupId || username || nameText);
 
   return (
     <>
@@ -131,6 +142,10 @@ export function UsersView() {
       </div>
 
       <form className="row filters" onSubmit={applyUsername}>
+        <div className="field">
+          <label htmlFor="f-name">{t("users.filterName")}</label>
+          <input id="f-name" className="input" value={nameDraft} onChange={(e) => setNameDraft(e.target.value)} spellCheck={false} />
+        </div>
         <div className="field">
           <label htmlFor="f-username">{t("users.filterUsername")}</label>
           <input
@@ -210,8 +225,11 @@ export function UsersView() {
               return (
                 <tr key={u.user_id}>
                   <td className="cell-name">
-                    <strong>{u.name}</strong>
-                    <span>{u.email}</span>
+                    <Avatar userId={u.user_id} name={u.name} fileId={u.avatar_file_id} size="sm" />
+                    <div className="cell-name-text">
+                      <strong>{u.name}</strong>
+                      <span>{u.email}</span>
+                    </div>
                   </td>
                   <td className="mono" data-label="Username">{u.username}</td>
                   <td className={u.group_id ? undefined : "muted"} data-label={t("users.group")}>
@@ -232,6 +250,9 @@ export function UsersView() {
                       <div className="actions">
                         <button type="button" className="btn btn-sm" onClick={() => setEditing(u)}>
                           {t("users.edit")}
+                        </button>
+                        <button type="button" className="btn btn-sm" onClick={() => setHistory(u)}>
+                          {t("users.history")}
                         </button>
                         {u.is_active ? (
                           <button type="button" className="btn btn-sm" onClick={() => setPending({ kind: "deactivate", user: u })}>
@@ -280,6 +301,7 @@ export function UsersView() {
 
       {addOpen && <AddUserDialog open groups={groups} units={units} onClose={() => setAddOpen(false)} onCreated={reload} />}
       {editing && <EditUserDialog open user={editing} groups={groups} units={units} onClose={() => setEditing(null)} onSaved={reload} />}
+      {history && <TransfersDialog open user={history} onClose={() => setHistory(null)} />}
       {importOpen && <ImportDialog open onClose={() => setImportOpen(false)} onImported={reload} />}
       {pending && (
         <ConfirmDialog

@@ -55,6 +55,8 @@ export interface User {
   // Unit of the organisation tree (see Unit), with its code and name. Absent on an older API; null: no unit.
   // More groups of a person with two roles (group_id is the primary one). Absent on an older API.
   extra_groups?: { group_id: string; name: string }[];
+  // File id of the picture (see GET /auth/users/:id/avatar). Absent on an older API; null: no picture.
+  avatar_file_id?: string | null;
   unit_id?: string | null;
   unit_code?: string | null;
   unit_name?: string | null;
@@ -71,6 +73,8 @@ export interface Group {
   // Which users the members see in the user list: every user of the tenant, only their own group, or their own
   // unit and the units below it. Absent on an older API, which shows the whole tenant.
   user_visibility?: "tenant" | "group" | "unit";
+  // Level a new member of the group starts with (0-1000). Absent on an older API.
+  default_rank?: number;
 }
 
 // A unit of the organisation tree. The code is digits only and builds the tree: 123 is below 1, 12345 below 123.
@@ -96,4 +100,27 @@ export interface Endpoint {
 export interface Permissions {
   group_id: string;
   endpoint_ids: string[];
+}
+
+// One move of a user between units or groups (GET /users/:id/transfers). Names and codes are as they were at the
+// time of the move, so a rename later does not rewrite history. null: none (no unit, no group).
+export interface Transfer {
+  user_transfer_id: string;
+  user_id: string;
+  changed_by: string | null;
+  from_unit_code: string | null;
+  from_unit_name: string | null;
+  to_unit_code: string | null;
+  to_unit_name: string | null;
+  from_group_name: string | null;
+  to_group_name: string | null;
+  created_at: string;
+}
+
+// The own tenant (GET /tenant): what the login page and the console show of it.
+export interface TenantInfo {
+  code: string;
+  name: string;
+  has_logo: boolean;
+  logo_url: string;
 }

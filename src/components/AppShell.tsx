@@ -6,6 +6,8 @@ import type { ReactNode } from "react";
 import { logout } from "@/lib/api";
 import { useI18n } from "@/i18n/provider";
 import { LangSwitch } from "./LangSwitch";
+import { ProfileChip } from "./ProfileCard";
+import { TenantLogo } from "./TenantLogo";
 
 export function AppShell({ tenant, children }: { tenant: string; children: ReactNode }) {
   const { t } = useI18n();
@@ -20,13 +22,17 @@ export function AppShell({ tenant, children }: { tenant: string; children: React
     <div className="shell">
       <aside className="sidebar">
         <div className="brand">
-          <strong>{t("app.name")}</strong>
+          <div className="brand-row">
+            <TenantLogo code={tenant} size="sm" />
+            <strong>{t("app.name")}</strong>
+          </div>
           {tenant && (
             <span className="mono muted">
               {t("shell.tenant")}: {tenant}
             </span>
           )}
         </div>
+        <ProfileChip />
         <nav className="nav" aria-label={t("nav.label")}>
           <Link href="/users" aria-current={pathname.startsWith("/users") ? "page" : undefined}>
             {t("nav.users")}

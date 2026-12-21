@@ -4,6 +4,8 @@ import { useState, type FormEvent } from "react";
 import { ApiError, bff, logout } from "@/lib/api";
 import { ruleText, useI18n } from "@/i18n/provider";
 import { PasswordInput } from "./PasswordInput";
+import { ProfileHero } from "./ProfileCard";
+import { TenantLogoCard } from "./TenantLogoCard";
 
 // Change the signed-in user's own password. The API ends every session of the user, including this one, so the
 // page signs out and sends the user to the login page with a notice.
@@ -57,6 +59,8 @@ export function AccountView() {
           <p className="muted">{t("account.subtitle")}</p>
         </div>
       </div>
+      <ProfileHero />
+      <TenantLogoCard />
       <form onSubmit={onSubmit} className="account-form">
         {error && (
           <div className="alert" role="alert">

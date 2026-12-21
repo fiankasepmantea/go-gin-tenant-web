@@ -39,6 +39,7 @@ export function GroupDialog({
       name: String(f.get("name") ?? "").trim(),
       description: String(f.get("description") ?? "").trim(),
       user_visibility: visibility,
+      default_rank: Number(f.get("default_rank") ?? 0),
     };
 
     setPending(true);
@@ -113,6 +114,24 @@ export function GroupDialog({
             <option value="unit">{t("groups.visibilityUnit")}</option>
           </select>
           <span className="muted">{t(HELP[visibility])}</span>
+        </div>
+        <div className="field">
+          <label htmlFor="group-default-rank">{t("groups.defaultRank")}</label>
+          <input
+            id="group-default-rank"
+            name="default_rank"
+            type="number"
+            className="input"
+            min={0}
+            max={1000}
+            step={1}
+            defaultValue={group?.default_rank ?? 0}
+            required
+            aria-describedby="group-default-rank-help"
+          />
+          <span id="group-default-rank-help" className="muted">
+            {t("groups.defaultRankHelp")}
+          </span>
         </div>
         <div className="dialog-actions">
           <button type="button" className="btn" onClick={onClose}>

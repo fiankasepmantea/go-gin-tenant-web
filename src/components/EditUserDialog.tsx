@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { ApiError, bff } from "@/lib/api";
+import { ApiError, bff, removeAvatar, uploadAvatar } from "@/lib/api";
 import type { Group, Unit, User } from "@/lib/types";
 import { ruleText, useI18n } from "@/i18n/provider";
+import { AvatarField } from "./AvatarField";
 import { Dialog } from "./Dialog";
 
 // Name, email and group. Username and password are not changed here: the username is the identity, and the
@@ -27,6 +28,31 @@ export function EditUserDialog({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
+  const [avatar, setAvatar] = useState<string | null | undefined>(user.avatar_file_id);
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  // Moving the user to another group offers the level of that group, unless the level was changed by hand.
+  const [rank, setRank] = useState(user.group_rank ?? 0);
+  const [rankTouched, setRankTouched] = useState(false);
+
+  function pickGroup(id: string) {
+    if (rankTouched || id === (user.group_id ?? "")) return;
+    setRank(groups.find((g) => g.group_id === id)?.default_rank ?? 0);
+  }
+
+  // The picture is saved at once (it is its own request), the rest of the form with the Save button.
+  async function changePicture(job: () => Promise<void>, next: string | null) {
+    setAvatarBusy(true);
+    setError(null);
+    try {
+      await job();
+      setAvatar(next);
+      onSaved();
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setAvatarBusy(false);
+    }
+  }
   // Without permission to read the groups (or the units) the picker cannot list them, so the current value is shown
   // read-only instead of an empty "No group". The request leaves it out then (see onSubmit), so it stays as it is.
   const groupLocked = !!user.group_id && !groups.some((g) => g.group_id === user.group_id);
@@ -102,6 +128,14 @@ export function EditUserDialog({
             {error}
           </div>
         )}
+        <AvatarField
+          userId={user.user_id}
+          name={user.name}
+          current={avatar}
+          busy={avatarBusy}
+          onChoose={(f) => void changePicture(() => uploadAvatar(user.user_id, f.blob, f.name), "changed")}
+          onRemove={() => void changePicture(() => removeAvatar(user.user_id), null)}
+        />
         <p className="muted">
           <span className="mono">{user.username}</span>
         </p>
@@ -114,7 +148,7 @@ export function EditUserDialog({
               <option value={user.group_id ?? ""}>{user.group_name ?? user.group_id}</option>
             </select>
           ) : (
-            <select id="edit-group" name="group_id" className="select" defaultValue={user.group_id ?? ""}>
+            <select id="edit-group" name="group_id" className="select" defaultValue={user.group_id ?? ""} onChange={(e) => pickGroup(e.target.value)}>
               <option value="">{t("users.noGroup")}</option>
               {groups.map((g) => (
                 <option key={g.group_id} value={g.group_id}>
@@ -175,7 +209,11 @@ export function EditUserDialog({
             min={0}
             max={1000}
             step={1}
-            defaultValue={user.group_rank ?? 0}
+            value={rank}
+            onChange={(e) => {
+              setRank(Number(e.target.value));
+              setRankTouched(true);
+            }}
             required
             aria-describedby="edit-rank-help"
           />
