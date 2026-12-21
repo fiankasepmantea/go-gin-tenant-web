@@ -34,7 +34,11 @@ export function EditUserDialog({
   const [rank, setRank] = useState(user.group_rank ?? 0);
   const [rankTouched, setRankTouched] = useState(false);
 
+  // The group chosen now: it is not offered again as an extra one.
+  const [primary, setPrimary] = useState(user.group_id ?? "");
+
   function pickGroup(id: string) {
+    setPrimary(id);
     if (rankTouched || id === (user.group_id ?? "")) return;
     setRank(groups.find((g) => g.group_id === id)?.default_rank ?? 0);
   }
@@ -159,19 +163,21 @@ export function EditUserDialog({
           )}
         </div>
         {groups.length > 1 && (
-          <fieldset className="field">
+          <fieldset className="field" key={primary}>
             <legend>{t("users.extraGroups")}</legend>
-            {groups.map((g) => (
-              <label key={g.group_id} className="check">
-                <input
-                  type="checkbox"
-                  name="extra_group_ids"
-                  value={g.group_id}
-                  defaultChecked={(user.extra_groups ?? []).some((x) => x.group_id === g.group_id)}
-                />
-                {g.name}
-              </label>
-            ))}
+            {groups
+              .filter((g) => g.group_id !== primary)
+              .map((g) => (
+                <label key={g.group_id} className="check">
+                  <input
+                    type="checkbox"
+                    name="extra_group_ids"
+                    value={g.group_id}
+                    defaultChecked={(user.extra_groups ?? []).some((x) => x.group_id === g.group_id)}
+                  />
+                  {g.name}
+                </label>
+              ))}
             <span className="muted">{t("users.extraGroupsHelp")}</span>
           </fieldset>
         )}

@@ -36,11 +36,11 @@ export function AddUserDialog({
     .sort((x, y) => (x.default_rank ?? 0) - (y.default_rank ?? 0))
     .map((g) => `${g.name} ${g.default_rank}`)
     .join(" · ");
-  const [rankTouched, setRankTouched] = useState(false);
+  const [manualRank, setManualRank] = useState(false);
 
   function pickGroup(id: string) {
     setGroupId(id);
-    if (rankTouched) return;
+    if (manualRank) return;
     setRank(groups.find((g) => g.group_id === id)?.default_rank ?? 0);
   }
 
@@ -64,8 +64,13 @@ export function AddUserDialog({
     const extra = f.getAll("extra_group_ids").map(String);
     if (extra.length > 0) payload.extra_group_ids = extra;
     const unitId = String(f.get("unit_id") ?? "");
+    if (units.length > 0 && !unitId) {
+      setError(t("users.unitRequired"));
+      return;
+    }
     if (unitId) payload.unit_id = unitId;
-    payload.group_rank = Number(f.get("group_rank") ?? 0);
+    // The level is left to the group unless it is set by hand as an exception.
+    if (manualRank) payload.group_rank = Number(f.get("group_rank") ?? 0);
 
     setPending(true);
     setError(null);
@@ -134,7 +139,7 @@ export function AddUserDialog({
         {text("email", t("users.email"), { type: "email", maxLength: 254, autoComplete: "off" })}
         {text("password", t("form.password"), { type: "password", minLength: 10, maxLength: 1024, autoComplete: "new-password" })}
         <div className="field">
-          <label htmlFor="add-group">{t("form.group")}</label>
+          <label htmlFor="add-group">{t("users.group")}</label>
           <select id="add-group" name="group_id" className="select" value={groupId} required onChange={(e) => pickGroup(e.target.value)}>
             <option value="" disabled>
               {t("users.chooseGroup")}
@@ -147,22 +152,26 @@ export function AddUserDialog({
           </select>
         </div>
         {groups.length > 1 && (
-          <fieldset className="field">
+          <fieldset className="field" key={groupId}>
             <legend>{t("users.extraGroups")}</legend>
-            {groups.map((g) => (
-              <label key={g.group_id} className="check">
-                <input type="checkbox" name="extra_group_ids" value={g.group_id} />
-                {g.name}
-              </label>
-            ))}
+            {groups
+              .filter((g) => g.group_id !== groupId) // the main group is not an extra one
+              .map((g) => (
+                <label key={g.group_id} className="check">
+                  <input type="checkbox" name="extra_group_ids" value={g.group_id} />
+                  {g.name}
+                </label>
+              ))}
             <span className="muted">{t("users.extraGroupsHelp")}</span>
           </fieldset>
         )}
         {units.length > 0 && (
           <div className="field">
-            <label htmlFor="add-unit">{t("form.unit")}</label>
-            <select id="add-unit" name="unit_id" className="select" defaultValue="">
-              <option value="">{t("users.noUnit")}</option>
+            <label htmlFor="add-unit">{t("users.unit")}</label>
+            <select id="add-unit" name="unit_id" className="select" defaultValue="" required>
+              <option value="" disabled>
+                {t("users.chooseUnit")}
+              </option>
               {units.map((u) => (
                 <option key={u.unit_id} value={u.unit_id}>
                   {u.code} · {u.name}
@@ -172,28 +181,32 @@ export function AddUserDialog({
           </div>
         )}
         <div className="field">
-          <label htmlFor="add-rank">{t("users.rank")}</label>
-          <input
-            id="add-rank"
-            name="group_rank"
-            type="number"
-            className="input"
-            min={0}
-            max={1000}
-            step={1}
-            value={rank}
-            onChange={(e) => {
-              setRank(Number(e.target.value));
-              setRankTouched(true);
-            }}
-            required
-            disabled={!groupId}
-            aria-describedby="add-rank-help"
-          />
           <span id="add-rank-help" className="muted">
             {ladder ? `${t("users.rankLadder", { list: ladder })} ` : ""}
             {groupId ? t("users.rankFromGroup", { n: groups.find((g) => g.group_id === groupId)?.default_rank ?? 0 }) : t("users.rankPickGroup")}
           </span>
+          <label className="check">
+            <input type="checkbox" checked={manualRank} disabled={!groupId} onChange={(e) => setManualRank(e.target.checked)} />
+            {t("users.rankManual")}
+          </label>
+          {manualRank && (
+            <>
+              <label htmlFor="add-rank">{t("users.rank")}</label>
+              <input
+                id="add-rank"
+                name="group_rank"
+                type="number"
+                className="input"
+                min={0}
+                max={1000}
+                step={1}
+                value={rank}
+                onChange={(e) => setRank(Number(e.target.value))}
+                required
+                aria-describedby="add-rank-help"
+              />
+            </>
+          )}
         </div>
         <label className="check">
           <input type="checkbox" name="is_active" defaultChecked />
