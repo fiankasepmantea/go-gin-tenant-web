@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { ApiError, bff, uploadAvatar } from "@/lib/api";
-import type { Envelope, Group, Unit, User } from "@/lib/types";
+import type { Envelope, Group, Position, Unit, User } from "@/lib/types";
 import { ruleText, useI18n } from "@/i18n/provider";
 import { AvatarField } from "./AvatarField";
 import { Dialog } from "./Dialog";
@@ -12,12 +12,14 @@ export function AddUserDialog({
   open,
   groups,
   units,
+  positions,
   onClose,
   onCreated,
 }: {
   open: boolean;
   groups: Group[];
   units: Unit[];
+  positions: Position[];
   onClose: () => void;
   onCreated: () => void;
 }) {
@@ -37,11 +39,27 @@ export function AddUserDialog({
     .map((g) => `${g.name} ${g.default_rank}`)
     .join(" · ");
   const [manualRank, setManualRank] = useState(false);
+  // With positions the level comes from the position (the master list of jobs); without them, from the group.
+  const [positionId, setPositionId] = useState("");
+  const position = positions.find((p) => p.position_id === positionId);
+  const positionLadder = positions
+    .slice()
+    .sort((x, y) => x.level - y.level)
+    .map((p) => `${p.name} ${p.level}`)
+    .join(" · ");
+
+  function levelFor(group: string, pos: string): number {
+    return positions.find((p) => p.position_id === pos)?.level ?? groups.find((g) => g.group_id === group)?.default_rank ?? 0;
+  }
 
   function pickGroup(id: string) {
     setGroupId(id);
-    if (manualRank) return;
-    setRank(groups.find((g) => g.group_id === id)?.default_rank ?? 0);
+    if (!manualRank) setRank(levelFor(id, positionId));
+  }
+
+  function pickPosition(id: string) {
+    setPositionId(id);
+    if (!manualRank) setRank(levelFor(groupId, id));
   }
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
@@ -69,7 +87,15 @@ export function AddUserDialog({
       return;
     }
     if (unitId) payload.unit_id = unitId;
-    // The level is left to the group unless it is set by hand as an exception.
+    if (positions.length > 0) {
+      const positionId = String(f.get("position_id") ?? "");
+      if (!positionId) {
+        setError(t("users.positionRequired"));
+        return;
+      }
+      payload.position_id = positionId;
+    }
+    // The level is left to the position (or the group) unless it is set by hand as an exception.
     if (manualRank) payload.group_rank = Number(f.get("group_rank") ?? 0);
 
     setPending(true);
@@ -180,10 +206,36 @@ export function AddUserDialog({
             </select>
           </div>
         )}
+        {positions.length > 0 && (
+          <div className="field">
+            <label htmlFor="add-position">{t("users.position")}</label>
+            <select
+              id="add-position"
+              name="position_id"
+              className="select"
+              value={positionId}
+              required
+              onChange={(e) => pickPosition(e.target.value)}
+            >
+              <option value="" disabled>
+                {t("users.choosePosition")}
+              </option>
+              {positions.map((p) => (
+                <option key={p.position_id} value={p.position_id}>
+                  {p.name} ({p.level})
+                </option>
+              ))}
+            </select>
+            <span className="muted">{t("users.positionLadder", { list: positionLadder })}</span>
+          </div>
+        )}
         <div className="field">
           <span id="add-rank-help" className="muted">
-            {ladder ? `${t("users.rankLadder", { list: ladder })} ` : ""}
-            {groupId ? t("users.rankFromGroup", { n: groups.find((g) => g.group_id === groupId)?.default_rank ?? 0 }) : t("users.rankPickGroup")}
+            {position
+              ? t("users.rankFromPosition", { n: position.level })
+              : `${ladder ? `${t("users.rankLadder", { list: ladder })} ` : ""}${
+                  groupId ? t("users.rankFromGroup", { n: groups.find((g) => g.group_id === groupId)?.default_rank ?? 0 }) : t("users.rankPickGroup")
+                }`}
           </span>
           <label className="check">
             <input type="checkbox" checked={manualRank} disabled={!groupId} onChange={(e) => setManualRank(e.target.checked)} />

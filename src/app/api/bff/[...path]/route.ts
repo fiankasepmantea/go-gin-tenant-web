@@ -15,7 +15,7 @@ import type { TokenResponse } from "@/lib/types";
 export const dynamic = "force-dynamic";
 
 // Only the resources the console uses. Anything else is a 404 here, even if the API has it.
-const ALLOWED = [/^users(\/.*)?$/, /^groups(\/.*)?$/, /^units(\/.*)?$/, /^rbac\/endpoints$/, /^auth\/me$/, /^auth\/profile$/, /^auth\/users\/[^/]+\/avatar$/, /^auth\/password\/change$/, /^tenant(\/logo)?$/];
+const ALLOWED = [/^users(\/.*)?$/, /^groups(\/.*)?$/, /^units(\/.*)?$/, /^positions(\/.*)?$/, /^rbac\/endpoints$/, /^auth\/me$/, /^auth\/profile$/, /^auth\/users\/[^/]+\/avatar$/, /^auth\/password\/change$/, /^tenant(\/logo)?$/];
 
 const PASS_HEADERS = ["content-type", "content-disposition", "retry-after", "x-request-id"];
 

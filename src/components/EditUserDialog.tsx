@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { ApiError, bff, removeAvatar, uploadAvatar } from "@/lib/api";
-import type { Group, Unit, User } from "@/lib/types";
+import type { Group, Position, Unit, User } from "@/lib/types";
 import { ruleText, useI18n } from "@/i18n/provider";
 import { AvatarField } from "./AvatarField";
 import { Dialog } from "./Dialog";
@@ -14,6 +14,7 @@ export function EditUserDialog({
   user,
   groups,
   units,
+  positions,
   onClose,
   onSaved,
 }: {
@@ -21,6 +22,7 @@ export function EditUserDialog({
   user: User;
   groups: Group[];
   units: Unit[];
+  positions: Position[];
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -36,6 +38,16 @@ export function EditUserDialog({
 
   // The group chosen now: it is not offered again as an extra one.
   const [primary, setPrimary] = useState(user.group_id ?? "");
+
+  // The position of the user; another one offers its level, unless the level was changed by hand.
+  const [positionId, setPositionId] = useState(user.position_id ?? "");
+  const canPickPosition = positions.length > 0 && (!user.position_id || positions.some((p) => p.position_id === user.position_id));
+
+  function pickPosition(id: string) {
+    setPositionId(id);
+    const level = positions.find((p) => p.position_id === id)?.level;
+    if (!rankTouched && level !== undefined) setRank(level);
+  }
 
   function pickGroup(id: string) {
     setPrimary(id);
@@ -72,7 +84,11 @@ export function EditUserDialog({
       name: String(f.get("name") ?? "").trim(),
       email: String(f.get("email") ?? "").trim(),
     };
-    payload.group_rank = Number(f.get("group_rank") ?? 0);
+    // The level goes with the request only when it differs from what the user has: a position sets it by itself, and
+    // sending the old value back would undo that.
+    const sentRank = Number(f.get("group_rank") ?? 0);
+    if (rankTouched || sentRank !== (user.group_rank ?? 0)) payload.group_rank = sentRank;
+    if (canPickPosition) payload.position_id = String(f.get("position_id") ?? ""); // "" removes the position
     // Same for the unit: without the list of units (no permission to read them) the unit stays as it is.
     const canPickUnit = units.length > 0 && (!user.unit_id || units.some((u) => u.unit_id === user.unit_id));
     if (canPickUnit) payload.unit_id = String(f.get("unit_id") ?? ""); // "" removes the user from the unit
@@ -200,6 +216,25 @@ export function EditUserDialog({
               {units.map((u) => (
                 <option key={u.unit_id} value={u.unit_id}>
                   {u.code} · {u.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+        {canPickPosition && (
+          <div className="field">
+            <label htmlFor="edit-position">{t("users.position")}</label>
+            <select
+              id="edit-position"
+              name="position_id"
+              className="select"
+              value={positionId}
+              onChange={(e) => pickPosition(e.target.value)}
+            >
+              <option value="">{t("users.noPosition")}</option>
+              {positions.map((p) => (
+                <option key={p.position_id} value={p.position_id}>
+                  {p.name} ({p.level})
                 </option>
               ))}
             </select>
