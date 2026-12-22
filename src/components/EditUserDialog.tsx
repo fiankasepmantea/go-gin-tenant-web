@@ -38,6 +38,8 @@ export function EditUserDialog({
 
   // The group chosen now: it is not offered again as an extra one.
   const [primary, setPrimary] = useState(user.group_id ?? "");
+  // The extra groups are behind a switch; it starts on when the user has some.
+  const [extraOpen, setExtraOpen] = useState((user.extra_groups ?? []).length > 0);
 
   // The position of the user; another one offers its level, unless the level was changed by hand.
   const [positionId, setPositionId] = useState(user.position_id ?? "");
@@ -95,7 +97,7 @@ export function EditUserDialog({
     // Same for the extra groups: they are sent only when every one of them is in the list the picker shows.
     const current = user.extra_groups ?? [];
     const canPickExtra = current.every((x) => groups.some((g) => g.group_id === x.group_id));
-    if (canPickExtra && groups.length > 1) payload.extra_group_ids = f.getAll("extra_group_ids").map(String);
+    if (canPickExtra && groups.length > 1) payload.extra_group_ids = extraOpen ? f.getAll("extra_group_ids").map(String) : [];
     if (canPickGroup) payload.group_id = String(f.get("group_id") ?? ""); // "" removes the user from the group
 
     setPending(true);
@@ -179,23 +181,31 @@ export function EditUserDialog({
           )}
         </div>
         {groups.length > 1 && (
-          <fieldset className="field" key={primary}>
-            <legend>{t("users.extraGroups")}</legend>
-            {groups
-              .filter((g) => g.group_id !== primary)
-              .map((g) => (
-                <label key={g.group_id} className="check">
-                  <input
-                    type="checkbox"
-                    name="extra_group_ids"
-                    value={g.group_id}
-                    defaultChecked={(user.extra_groups ?? []).some((x) => x.group_id === g.group_id)}
-                  />
-                  {g.name}
-                </label>
-              ))}
-            <span className="muted">{t("users.extraGroupsHelp")}</span>
-          </fieldset>
+          <div className="field">
+            <label className="check">
+              <input type="checkbox" checked={extraOpen} onChange={(e) => setExtraOpen(e.target.checked)} />
+              {t("users.extraToggle")}
+            </label>
+            {extraOpen && (
+              <fieldset className="field" key={primary}>
+                <legend>{t("users.extraGroups")}</legend>
+                {groups
+                  .filter((g) => g.group_id !== primary)
+                  .map((g) => (
+                    <label key={g.group_id} className="check">
+                      <input
+                        type="checkbox"
+                        name="extra_group_ids"
+                        value={g.group_id}
+                        defaultChecked={(user.extra_groups ?? []).some((x) => x.group_id === g.group_id)}
+                      />
+                      {g.name}
+                    </label>
+                  ))}
+                <span className="muted">{t("users.extraGroupsHelp")}</span>
+              </fieldset>
+            )}
+          </div>
         )}
         {unitLocked && (
           <div className="field">

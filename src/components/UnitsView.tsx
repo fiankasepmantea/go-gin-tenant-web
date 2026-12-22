@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { bff } from "@/lib/api";
 import type { Envelope, Page, Unit, User } from "@/lib/types";
+import { useCan } from "@/lib/can";
 import { useI18n } from "@/i18n/provider";
+import { ImportDialog } from "./ImportDialog";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Dialog } from "./Dialog";
 import { UnitDialog } from "./UnitDialog";
@@ -13,6 +15,8 @@ const PER_PAGE = 100;
 
 export function UnitsView() {
   const { t, errorText } = useI18n();
+  const can = useCan();
+  const [importOpen, setImportOpen] = useState(false);
   const [data, setData] = useState<Page<Unit> | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -81,9 +85,18 @@ export function UnitsView() {
           <h1>{t("units.title")}</h1>
           <p className="muted">{t("units.count", { n: data?.total_data ?? 0 })}</p>
         </div>
-        <button type="button" className="btn btn-primary" onClick={() => setFormFor("new")}>
-          {t("units.add")}
-        </button>
+        <div className="actions">
+          {can("POST", "units/import") && (
+            <button type="button" className="btn" onClick={() => setImportOpen(true)}>
+              {t("import.button")}
+            </button>
+          )}
+          {can("POST", "units") && (
+            <button type="button" className="btn btn-primary" onClick={() => setFormFor("new")}>
+              {t("units.add")}
+            </button>
+          )}
+        </div>
       </div>
 
       {error && (
@@ -112,12 +125,16 @@ export function UnitsView() {
                 </td>
                 <td className="num">
                   <div className="actions">
-                    <button type="button" className="btn btn-sm" onClick={() => setFormFor(u)}>
-                      {t("units.edit")}
-                    </button>
-                    <button type="button" className="btn btn-sm btn-danger" onClick={() => startDelete(u)} disabled={checking}>
-                      {t("units.delete")}
-                    </button>
+                    {can("PATCH", "units/:id") && u.can_manage !== false && (
+                      <button type="button" className="btn btn-sm" onClick={() => setFormFor(u)}>
+                        {t("units.edit")}
+                      </button>
+                    )}
+                    {can("DELETE", "units/:id") && u.can_manage !== false && (
+                      <button type="button" className="btn btn-sm btn-danger" onClick={() => startDelete(u)} disabled={checking}>
+                        {t("units.delete")}
+                      </button>
+                    )}
                   </div>
                 </td>
               </tr>
@@ -128,6 +145,7 @@ export function UnitsView() {
         {loading && rows.length === 0 && <p className="empty">{t("units.loading")}</p>}
       </div>
 
+      {importOpen && <ImportDialog resource="units" open onClose={() => setImportOpen(false)} onImported={reload} />}
       {formFor && (
         <UnitDialog open unit={formFor === "new" ? null : formFor} onClose={() => setFormFor(null)} onSaved={reload} />
       )}

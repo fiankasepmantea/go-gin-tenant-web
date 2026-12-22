@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { bff } from "@/lib/api";
 import type { Envelope, Page, Position, User } from "@/lib/types";
+import { useCan } from "@/lib/can";
 import { useI18n } from "@/i18n/provider";
+import { ImportDialog } from "./ImportDialog";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Dialog } from "./Dialog";
 import { PositionDialog } from "./PositionDialog";
@@ -14,6 +16,8 @@ const PER_PAGE = 100;
 // The master list of jobs. The most senior is on top: the order of the levels is the ladder of the organisation.
 export function PositionsView() {
   const { t, errorText } = useI18n();
+  const can = useCan();
+  const [importOpen, setImportOpen] = useState(false);
   const [data, setData] = useState<Page<Position> | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -74,9 +78,18 @@ export function PositionsView() {
           <h1>{t("positions.title")}</h1>
           <p className="muted">{t("positions.count", { n: data?.total_data ?? 0 })}</p>
         </div>
-        <button type="button" className="btn btn-primary" onClick={() => setFormFor("new")}>
-          {t("positions.add")}
-        </button>
+        <div className="actions">
+          {can("POST", "positions/import") && (
+            <button type="button" className="btn" onClick={() => setImportOpen(true)}>
+              {t("import.button")}
+            </button>
+          )}
+          {can("POST", "positions") && (
+            <button type="button" className="btn btn-primary" onClick={() => setFormFor("new")}>
+              {t("positions.add")}
+            </button>
+          )}
+        </div>
       </div>
 
       {error && (
@@ -107,12 +120,16 @@ export function PositionsView() {
                 <td data-label={t("positions.description")}>{p.description || "—"}</td>
                 <td className="num">
                   <div className="actions">
-                    <button type="button" className="btn btn-sm" onClick={() => setFormFor(p)}>
-                      {t("positions.edit")}
-                    </button>
-                    <button type="button" className="btn btn-sm btn-danger" onClick={() => startDelete(p)} disabled={checking}>
-                      {t("positions.delete")}
-                    </button>
+                    {can("PATCH", "positions/:id") && p.can_manage !== false && (
+                      <button type="button" className="btn btn-sm" onClick={() => setFormFor(p)}>
+                        {t("positions.edit")}
+                      </button>
+                    )}
+                    {can("DELETE", "positions/:id") && p.can_manage !== false && (
+                      <button type="button" className="btn btn-sm btn-danger" onClick={() => startDelete(p)} disabled={checking}>
+                        {t("positions.delete")}
+                      </button>
+                    )}
                   </div>
                 </td>
               </tr>
@@ -123,6 +140,7 @@ export function PositionsView() {
         {loading && rows.length === 0 && <p className="empty">{t("positions.loading")}</p>}
       </div>
 
+      {importOpen && <ImportDialog resource="positions" open onClose={() => setImportOpen(false)} onImported={reload} />}
       {formFor && (
         <PositionDialog
           open

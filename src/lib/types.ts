@@ -52,6 +52,9 @@ export interface User {
   // Level in the group, 0-1000: in a group whose members see only their own group, a user sees the users of
   // lower or equal level. Absent on an older API.
   group_rank?: number;
+  // Whether the user who asked may edit, deactivate, delete or read the history of this user (a peer or someone
+  // above may not). Absent on an older API: then the buttons stay and the API decides.
+  can_manage?: boolean;
   // Unit of the organisation tree (see Unit), with its code and name. Absent on an older API; null: no unit.
   // More groups of a person with two roles (group_id is the primary one). Absent on an older API.
   extra_groups?: { group_id: string; name: string }[];
@@ -78,6 +81,7 @@ export interface Group {
   user_visibility?: "tenant" | "group" | "unit";
   // Level a new member of the group starts with (0-1000). Absent on an older API.
   default_rank?: number;
+  can_manage?: boolean;
 }
 
 // A unit of the organisation tree. The code is digits only and builds the tree: 123 is below 1, 12345 below 123.
@@ -85,6 +89,8 @@ export interface Unit {
   unit_id: string;
   code: string;
   name: string;
+  // Whether the user who asked may edit or delete the unit (only below their own unit). Absent on an older API.
+  can_manage?: boolean;
 }
 
 // A job of the organisation with its level, 0-1000 (higher is more senior). The level of a user is the level of the
@@ -94,6 +100,8 @@ export interface Position {
   name: string;
   level: number;
   description: string;
+  // Whether the user who asked may edit or delete the position (only below their own level). Absent on an older API.
+  can_manage?: boolean;
 }
 
 export interface ImportResult {

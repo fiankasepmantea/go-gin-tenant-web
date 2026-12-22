@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { logout } from "@/lib/api";
+import { PermissionsProvider } from "@/lib/can";
 import { useI18n } from "@/i18n/provider";
 import { LangSwitch } from "./LangSwitch";
 import { ProfileChip } from "./ProfileCard";
@@ -57,7 +58,9 @@ export function AppShell({ tenant, children }: { tenant: string; children: React
           </button>
         </div>
       </aside>
-      <main className="main">{children}</main>
+      <main className="main">
+        <PermissionsProvider>{children}</PermissionsProvider>
+      </main>
     </div>
   );
 }
