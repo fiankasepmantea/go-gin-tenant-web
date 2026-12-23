@@ -18,14 +18,15 @@ export function PermissionsProvider({ children }: { children: ReactNode }) {
     bff<Envelope<{ permissions: string[] }>>("auth/permissions", { signal: ctl.signal })
       .then((r) => setGranted(new Set(r.data.permissions)))
       .catch(() => {
-        // If the list cannot be read, show the buttons and let the API refuse: a failed lookup must not lock the screen.
-        if (!ctl.signal.aborted) setGranted(null);
+        // If the list cannot be read nothing is granted: a button must never show up just because a lookup failed.
+        // The reads of the screens do not depend on it.
+        if (!ctl.signal.aborted) setGranted(new Set());
       });
     return () => ctl.abort();
   }, []);
 
   const can = useMemo<CanFn>(
-    () => (method, path) => (granted ? granted.has(`${method} /api/v1/${path}`) : true),
+    () => (method, path) => (granted ? granted.has(`${method} /api/v1/${path}`) : false),
     [granted],
   );
   return <Ctx.Provider value={can}>{children}</Ctx.Provider>;

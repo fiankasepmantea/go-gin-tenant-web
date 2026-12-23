@@ -391,6 +391,21 @@ a {
   gap: 8px;
   align-items: flex-end;
 }
+/* The buttons at the top of a screen (import, add): full buttons, unlike the quiet row actions. */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+@media (max-width: 767px) {
+  .page-head .toolbar {
+    width: 100%;
+  }
+  .page-head .toolbar .btn {
+    flex: 1 1 160px;
+  }
+}
 .filters .field {
   flex: 1 1 160px;
 }

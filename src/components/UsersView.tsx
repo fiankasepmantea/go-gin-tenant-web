@@ -138,7 +138,7 @@ export function UsersView() {
           <h1>{t("users.title")}</h1>
           <p className="muted">{t("users.count", { n: total })}</p>
         </div>
-        <div className="row">
+        <div className="toolbar">
           {can("POST", "users/import") && (
             <button type="button" className="btn" onClick={() => setImportOpen(true)}>
               {t("users.import")}

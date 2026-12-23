@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { ApiError, bff, removeAvatar, uploadAvatar } from "@/lib/api";
 import type { Group, Position, Unit, User } from "@/lib/types";
+import { useCan } from "@/lib/can";
 import { ruleText, useI18n } from "@/i18n/provider";
 import { AvatarField } from "./AvatarField";
 import { Dialog } from "./Dialog";
@@ -27,6 +28,8 @@ export function EditUserDialog({
   onSaved: () => void;
 }) {
   const { t, errorText } = useI18n();
+  // More groups mean more permissions: only the users who decide permissions hand them out.
+  const canExtra = useCan()("GET", "rbac/endpoints");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
@@ -97,7 +100,7 @@ export function EditUserDialog({
     // Same for the extra groups: they are sent only when every one of them is in the list the picker shows.
     const current = user.extra_groups ?? [];
     const canPickExtra = current.every((x) => groups.some((g) => g.group_id === x.group_id));
-    if (canPickExtra && groups.length > 1) payload.extra_group_ids = extraOpen ? f.getAll("extra_group_ids").map(String) : [];
+    if (canExtra && canPickExtra && groups.length > 1) payload.extra_group_ids = extraOpen ? f.getAll("extra_group_ids").map(String) : [];
     if (canPickGroup) payload.group_id = String(f.get("group_id") ?? ""); // "" removes the user from the group
 
     setPending(true);
@@ -180,7 +183,7 @@ export function EditUserDialog({
             </select>
           )}
         </div>
-        {groups.length > 1 && (
+        {canExtra && groups.length > 1 && (
           <div className="field">
             <label className="check">
               <input type="checkbox" checked={extraOpen} onChange={(e) => setExtraOpen(e.target.checked)} />

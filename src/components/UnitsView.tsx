@@ -85,7 +85,7 @@ export function UnitsView() {
           <h1>{t("units.title")}</h1>
           <p className="muted">{t("units.count", { n: data?.total_data ?? 0 })}</p>
         </div>
-        <div className="actions">
+        <div className="toolbar">
           {can("POST", "units/import") && (
             <button type="button" className="btn" onClick={() => setImportOpen(true)}>
               {t("import.button")}

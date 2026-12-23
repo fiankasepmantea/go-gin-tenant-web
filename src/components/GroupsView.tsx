@@ -91,7 +91,7 @@ export function GroupsView() {
           <h1>{t("groups.title")}</h1>
           <p className="muted">{t("groups.count", { n: data?.total_data ?? 0 })}</p>
         </div>
-        <div className="actions">
+        <div className="toolbar">
           {can("POST", "groups/import") && (
             <button type="button" className="btn" onClick={() => setImportOpen(true)}>
               {t("import.button")}

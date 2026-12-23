@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { ApiError, bff } from "@/lib/api";
 import type { Group } from "@/lib/types";
+import { useCan } from "@/lib/can";
 import { ruleText, useI18n } from "@/i18n/provider";
 import { Dialog } from "./Dialog";
 
@@ -27,10 +28,13 @@ export function GroupDialog({
   onSaved: () => void;
 }) {
   const { t, errorText } = useI18n();
+  const can = useCan();
+  // Only users who decide permissions see the whole tenant; a commander adds groups that show the own unit and below.
+  const canTenant = can("GET", "rbac/endpoints");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
-  const [visibility, setVisibility] = useState<Visibility>(group?.user_visibility ?? "tenant");
+  const [visibility, setVisibility] = useState<Visibility>(group?.user_visibility ?? (canTenant ? "tenant" : "unit"));
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -109,7 +113,7 @@ export function GroupDialog({
             value={visibility}
             onChange={(e) => setVisibility(e.target.value === "group" || e.target.value === "unit" ? e.target.value : "tenant")}
           >
-            <option value="tenant">{t("groups.visibilityTenant")}</option>
+            {canTenant && <option value="tenant">{t("groups.visibilityTenant")}</option>}
             <option value="group">{t("groups.visibilityGroup")}</option>
             <option value="unit">{t("groups.visibilityUnit")}</option>
           </select>
