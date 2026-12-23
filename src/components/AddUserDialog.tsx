@@ -39,6 +39,8 @@ export function AddUserDialog({
     .map((g) => `${g.name} ${g.default_rank}`)
     .join(" · ");
   const [manualRank, setManualRank] = useState(false);
+  // The extra groups are hidden behind a switch, like the manual level: most users have one group.
+  const [extraOpen, setExtraOpen] = useState(false);
   // With positions the level comes from the position (the master list of jobs); without them, from the group.
   const [positionId, setPositionId] = useState("");
   const position = positions.find((p) => p.position_id === positionId);
@@ -178,18 +180,26 @@ export function AddUserDialog({
           </select>
         </div>
         {groups.length > 1 && (
-          <fieldset className="field" key={groupId}>
-            <legend>{t("users.extraGroups")}</legend>
-            {groups
-              .filter((g) => g.group_id !== groupId) // the main group is not an extra one
-              .map((g) => (
-                <label key={g.group_id} className="check">
-                  <input type="checkbox" name="extra_group_ids" value={g.group_id} />
-                  {g.name}
-                </label>
-              ))}
-            <span className="muted">{t("users.extraGroupsHelp")}</span>
-          </fieldset>
+          <div className="field">
+            <label className="check">
+              <input type="checkbox" checked={extraOpen} onChange={(e) => setExtraOpen(e.target.checked)} />
+              {t("users.extraToggle")}
+            </label>
+            {extraOpen && (
+              <fieldset className="field" key={groupId}>
+                <legend>{t("users.extraGroups")}</legend>
+                {groups
+                  .filter((g) => g.group_id !== groupId) // the main group is not an extra one
+                  .map((g) => (
+                    <label key={g.group_id} className="check">
+                      <input type="checkbox" name="extra_group_ids" value={g.group_id} />
+                      {g.name}
+                    </label>
+                  ))}
+                <span className="muted">{t("users.extraGroupsHelp")}</span>
+              </fieldset>
+            )}
+          </div>
         )}
         {units.length > 0 && (
           <div className="field">

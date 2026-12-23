@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { bff } from "@/lib/api";
 import type { Envelope, Group, Me, Page, User } from "@/lib/types";
+import { useCan } from "@/lib/can";
 import { useI18n } from "@/i18n/provider";
+import { ImportDialog } from "./ImportDialog";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Dialog } from "./Dialog";
 import { GroupDialog } from "./GroupDialog";
@@ -14,6 +16,8 @@ const PER_PAGE = 100;
 
 export function GroupsView() {
   const { t, errorText } = useI18n();
+  const can = useCan();
+  const [importOpen, setImportOpen] = useState(false);
   const [data, setData] = useState<Page<Group> | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -87,9 +91,18 @@ export function GroupsView() {
           <h1>{t("groups.title")}</h1>
           <p className="muted">{t("groups.count", { n: data?.total_data ?? 0 })}</p>
         </div>
-        <button type="button" className="btn btn-primary" onClick={() => setFormFor("new")}>
-          {t("groups.add")}
-        </button>
+        <div className="actions">
+          {can("POST", "groups/import") && (
+            <button type="button" className="btn" onClick={() => setImportOpen(true)}>
+              {t("import.button")}
+            </button>
+          )}
+          {can("POST", "groups") && (
+            <button type="button" className="btn btn-primary" onClick={() => setFormFor("new")}>
+              {t("groups.add")}
+            </button>
+          )}
+        </div>
       </div>
 
       {error && (
@@ -118,15 +131,21 @@ export function GroupsView() {
                 </td>
                 <td className="num">
                   <div className="actions">
-                    <button type="button" className="btn btn-sm" onClick={() => setPermsFor(g)}>
-                      {t("groups.permissions")}
-                    </button>
-                    <button type="button" className="btn btn-sm" onClick={() => setFormFor(g)}>
-                      {t("groups.edit")}
-                    </button>
-                    <button type="button" className="btn btn-sm btn-danger" onClick={() => startDelete(g)} disabled={checking}>
-                      {t("groups.delete")}
-                    </button>
+                    {g.can_manage !== false && can("GET", "groups/:id/permissions") && can("GET", "rbac/endpoints") && (
+                      <button type="button" className="btn btn-sm" onClick={() => setPermsFor(g)}>
+                        {t("groups.permissions")}
+                      </button>
+                    )}
+                    {g.can_manage !== false && can("PATCH", "groups/:id") && (
+                      <button type="button" className="btn btn-sm" onClick={() => setFormFor(g)}>
+                        {t("groups.edit")}
+                      </button>
+                    )}
+                    {g.can_manage !== false && can("DELETE", "groups/:id") && (
+                      <button type="button" className="btn btn-sm btn-danger" onClick={() => startDelete(g)} disabled={checking}>
+                        {t("groups.delete")}
+                      </button>
+                    )}
                   </div>
                 </td>
               </tr>
@@ -140,6 +159,7 @@ export function GroupsView() {
       {formFor && (
         <GroupDialog open group={formFor === "new" ? null : formFor} onClose={() => setFormFor(null)} onSaved={reload} />
       )}
+      {importOpen && <ImportDialog resource="groups" open onClose={() => setImportOpen(false)} onImported={reload} />}
       {permsFor && (
         <PermissionsDialog open group={permsFor} ownGroup={permsFor.group_id === myGroupId} onClose={() => setPermsFor(null)} />
       )}

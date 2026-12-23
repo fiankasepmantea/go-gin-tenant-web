@@ -7,6 +7,7 @@ import { useI18n } from "@/i18n/provider";
 import { AddUserDialog } from "./AddUserDialog";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { EditUserDialog } from "./EditUserDialog";
+import { useCan } from "@/lib/can";
 import { Avatar } from "./Avatar";
 import { ImportDialog } from "./ImportDialog";
 import { TransfersDialog } from "./TransfersDialog";
@@ -18,6 +19,7 @@ type Pending = { kind: "delete" | "deactivate"; user: User } | null;
 
 export function UsersView() {
   const { t, errorText } = useI18n();
+  const can = useCan();
 
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<StatusFilter>("");
@@ -137,12 +139,16 @@ export function UsersView() {
           <p className="muted">{t("users.count", { n: total })}</p>
         </div>
         <div className="row">
-          <button type="button" className="btn" onClick={() => setImportOpen(true)}>
-            {t("users.import")}
-          </button>
-          <button type="button" className="btn btn-primary" onClick={() => setAddOpen(true)}>
-            {t("users.add")}
-          </button>
+          {can("POST", "users/import") && (
+            <button type="button" className="btn" onClick={() => setImportOpen(true)}>
+              {t("users.import")}
+            </button>
+          )}
+          {can("POST", "users") && (
+            <button type="button" className="btn btn-primary" onClick={() => setAddOpen(true)}>
+              {t("users.add")}
+            </button>
+          )}
         </div>
       </div>
 
@@ -252,15 +258,21 @@ export function UsersView() {
                   <td className="num">
                     {self ? (
                       <span className="muted">{t("users.you")}</span>
+                    ) : u.can_manage === false ? (
+                      <span className="muted">{t("users.viewOnly")}</span>
                     ) : (
                       <div className="actions">
-                        <button type="button" className="btn btn-sm" onClick={() => setEditing(u)}>
-                          {t("users.edit")}
-                        </button>
-                        <button type="button" className="btn btn-sm" onClick={() => setHistory(u)}>
-                          {t("users.history")}
-                        </button>
-                        {u.is_active ? (
+                        {can("PATCH", "users/:id") && (
+                          <button type="button" className="btn btn-sm" onClick={() => setEditing(u)}>
+                            {t("users.edit")}
+                          </button>
+                        )}
+                        {can("GET", "users/:id/transfers") && (
+                          <button type="button" className="btn btn-sm" onClick={() => setHistory(u)}>
+                            {t("users.history")}
+                          </button>
+                        )}
+                        {!can("PATCH", "users/:id") ? null : u.is_active ? (
                           <button type="button" className="btn btn-sm" onClick={() => setPending({ kind: "deactivate", user: u })}>
                             {t("users.deactivate")}
                           </button>
@@ -273,9 +285,11 @@ export function UsersView() {
                             {t("users.activate")}
                           </button>
                         )}
-                        <button type="button" className="btn btn-sm btn-danger" onClick={() => setPending({ kind: "delete", user: u })}>
-                          {t("users.delete")}
-                        </button>
+                        {can("DELETE", "users/:id") && (
+                          <button type="button" className="btn btn-sm btn-danger" onClick={() => setPending({ kind: "delete", user: u })}>
+                            {t("users.delete")}
+                          </button>
+                        )}
                       </div>
                     )}
                   </td>

@@ -110,8 +110,21 @@ export function LoginForm({
         <Link href="/forgot-password" className="login-forgot">
           {t("login.forgot")}
         </Link>
+        {tenant && baseDomain && <OtherTenant baseDomain={baseDomain} />}
       </form>
     </main>
+  );
+}
+
+// A tenant address (acme.app.example.com) cannot be edited, so offer the way to another organisation: the address
+// without a tenant asks for the code (see FindTenant).
+function OtherTenant({ baseDomain }: { baseDomain: string }) {
+  const { t } = useI18n();
+  const { protocol, port } = typeof window === "undefined" ? { protocol: "https:", port: "" } : window.location;
+  return (
+    <a className="login-forgot" href={`${protocol}//${baseDomain}${port ? `:${port}` : ""}/login`}>
+      {t("login.otherTenant")}
+    </a>
   );
 }
 

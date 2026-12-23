@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ApiError, bff, bffBlob } from "@/lib/api";
 import type { Envelope, FieldDetail, ImportResult } from "@/lib/types";
 import { ruleText, useI18n } from "@/i18n/provider";
+import type { MessageKey } from "@/i18n/messages";
 import { Dialog } from "./Dialog";
 
 // The API reports "row 3 password" as the field of a problem; split it into row and column for the table.
@@ -12,16 +13,22 @@ function splitField(field: string): { row: string; column: string } {
   return m ? { row: m[1] ?? "", column: m[2] ?? "" } : { row: "", column: field };
 }
 
+export type ImportResource = "users" | "groups" | "units" | "positions";
+
 export function ImportDialog({
+  resource = "users",
   open,
   onClose,
   onImported,
 }: {
+  resource?: ImportResource;
   open: boolean;
   onClose: () => void;
   onImported: () => void;
 }) {
   const { t, errorText } = useI18n();
+  // The texts of users are the original keys; every other resource has its own ("import.title.units", ...).
+  const k = (base: string): MessageKey => (resource === "users" ? base : `${base}.${resource}`) as MessageKey;
   const [file, setFile] = useState<File | null>(null);
   const [checked, setChecked] = useState<ImportResult | null>(null);
   const [done, setDone] = useState<ImportResult | null>(null);
@@ -39,11 +46,11 @@ export function ImportDialog({
 
   async function downloadTemplate() {
     try {
-      const blob = await bffBlob("users/import/template");
+      const blob = await bffBlob(`${resource}/import/template`);
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "users-template.xlsx";
+      a.download = `${resource}-template.xlsx`;
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
@@ -59,7 +66,7 @@ export function ImportDialog({
     try {
       const body = new FormData();
       body.append("file", file);
-      const res = await bff<Envelope<ImportResult>>(`users/import${dryRun ? "?dry_run=true" : ""}`, {
+      const res = await bff<Envelope<ImportResult>>(`${resource}/import${dryRun ? "?dry_run=true" : ""}`, {
         method: "POST",
         body,
       });
@@ -82,8 +89,8 @@ export function ImportDialog({
   }
 
   return (
-    <Dialog open={open} onClose={onClose} title={t("import.title")}>
-      <p className="muted">{t("import.help")}</p>
+    <Dialog open={open} onClose={onClose} title={t(k("import.title"))}>
+      <p className="muted">{t(k("import.help"))}</p>
 
       <div className="row">
         <button type="button" className="btn btn-sm" onClick={downloadTemplate}>
@@ -115,14 +122,14 @@ export function ImportDialog({
       )}
       {done && (
         <div className="alert alert-ok" role="status">
-          {t("import.okDone", { created: done.created })}
+          {t(k("import.okDone"), { created: done.created })}
         </div>
       )}
 
       {problems.length > 0 && (
         <div role="alert" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <h2>{t("import.problemsTitle")}</h2>
-          <p className="muted">{t("import.problemsNote")}</p>
+          <p className="muted">{t(resource === "users" ? "import.problemsNote" : "import.problemsNote.other")}</p>
           <div className="table-wrap">
             <table className="mini-table">
               <thead>
@@ -151,7 +158,7 @@ export function ImportDialog({
         </div>
       )}
 
-      <p className="muted">{t("import.deleteAfter")}</p>
+      {resource === "users" && <p className="muted">{t("import.deleteAfter")}</p>}
 
       <div className="dialog-actions">
         <button type="button" className="btn" onClick={onClose}>
