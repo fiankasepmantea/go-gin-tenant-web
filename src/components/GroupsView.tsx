@@ -15,7 +15,7 @@ import { PermissionsDialog } from "./PermissionsDialog";
 const PER_PAGE = 100;
 
 export function GroupsView() {
-  const { t, errorText } = useI18n();
+  const { t, errorText, pageErrorText } = useI18n();
   const can = useCan();
   const [importOpen, setImportOpen] = useState(false);
   const [data, setData] = useState<Page<Group> | null>(null);
@@ -29,6 +29,7 @@ export function GroupsView() {
   const [blocked, setBlocked] = useState<{ group: Group; users: number } | null>(null);
   const [checking, setChecking] = useState(false);
   const [myGroupId, setMyGroupId] = useState<string | null>(null);
+  const [myRank, setMyRank] = useState<number | null>(null);
 
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
 
@@ -41,7 +42,7 @@ export function GroupsView() {
         setError(null);
       })
       .catch((err: unknown) => {
-        if (!ctl.signal.aborted) setError(errorText(err));
+        if (!ctl.signal.aborted) setError(pageErrorText(err));
       })
       .finally(() => {
         if (!ctl.signal.aborted) setLoading(false);
@@ -57,7 +58,10 @@ export function GroupsView() {
     const ctl = new AbortController();
     bff<Me>("auth/me", { signal: ctl.signal })
       .then((me) => bff<Envelope<User>>(`users/${me.user_id}`, { signal: ctl.signal }))
-      .then((r) => setMyGroupId(r.data.group_id))
+      .then((r) => {
+        setMyGroupId(r.data.group_id);
+        setMyRank(r.data.group_rank ?? null);
+      })
       .catch(() => undefined);
     return () => ctl.abort();
   }, []);
@@ -82,7 +86,8 @@ export function GroupsView() {
     reload();
   }
 
-  const rows = data?.data ?? [];
+  // The highest level first: the page reads like the ladder of the organisation.
+  const rows = (data?.data ?? []).slice().sort((a, b) => (b.default_rank ?? 0) - (a.default_rank ?? 0) || a.name.localeCompare(b.name));
 
   return (
     <>
@@ -116,6 +121,7 @@ export function GroupsView() {
           <thead>
             <tr>
               <th>{t("groups.name")}</th>
+              <th className="num">{t("groups.level")}</th>
               <th>{t("groups.description")}</th>
               <th className="num">{t("groups.actions")}</th>
             </tr>
@@ -125,6 +131,9 @@ export function GroupsView() {
               <tr key={g.group_id}>
                 <td className="cell-name">
                   <strong>{g.name}</strong>
+                </td>
+                <td className="num mono" data-label={t("groups.level")}>
+                  {(g.default_rank ?? 0) > 0 ? g.default_rank : "—"}
                 </td>
                 <td className={g.description ? undefined : "muted"} data-label={t("groups.description")}>
                   {g.description || "—"}
@@ -157,7 +166,7 @@ export function GroupsView() {
       </div>
 
       {formFor && (
-        <GroupDialog open group={formFor === "new" ? null : formFor} onClose={() => setFormFor(null)} onSaved={reload} />
+        <GroupDialog open group={formFor === "new" ? null : formFor} others={rows} myRank={myRank} onClose={() => setFormFor(null)} onSaved={reload} />
       )}
       {importOpen && <ImportDialog resource="groups" open onClose={() => setImportOpen(false)} onImported={reload} />}
       {permsFor && (

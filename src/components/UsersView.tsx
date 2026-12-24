@@ -7,7 +7,7 @@ import { useI18n } from "@/i18n/provider";
 import { AddUserDialog } from "./AddUserDialog";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { EditUserDialog } from "./EditUserDialog";
-import { useCan } from "@/lib/can";
+import { useCan, usePermissionsReady } from "@/lib/can";
 import { Avatar } from "./Avatar";
 import { ImportDialog } from "./ImportDialog";
 import { TransfersDialog } from "./TransfersDialog";
@@ -18,8 +18,12 @@ type StatusFilter = "" | "true" | "false";
 type Pending = { kind: "delete" | "deactivate"; user: User } | null;
 
 export function UsersView() {
-  const { t, errorText } = useI18n();
+  const { t, errorText, pageErrorText } = useI18n();
   const can = useCan();
+  const ready = usePermissionsReady();
+  const mayGroups = can("GET", "groups");
+  const mayUnits = can("GET", "units");
+  const mayPositions = can("GET", "positions");
 
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<StatusFilter>("");
@@ -49,19 +53,32 @@ export function UsersView() {
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
 
   // Groups (for the filter and the group names) and the signed-in user (to hide actions on one's own row).
+  // Only what the user may read is asked for: a group without the permission for units would only collect 403s.
+  useEffect(() => {
+    if (!ready) return;
+    const ctl = new AbortController();
+    if (mayGroups) {
+      bff<Envelope<Page<Group>>>("groups?per_page=100&sort=name", { signal: ctl.signal })
+        .then((r) => setGroups(r.data.data))
+        .catch(() => undefined); // the table still works without group names
+    }
+    // Without the permission the unit picker is simply not shown.
+    if (mayUnits) {
+      bff<Envelope<Page<Unit>>>("units?per_page=100&sort=code", { signal: ctl.signal })
+        .then((r) => setUnits(r.data.data))
+        .catch(() => undefined);
+    }
+    // Positions: the picker of the user form; without permission it is simply not shown.
+    if (mayPositions) {
+      bff<Envelope<Page<Position>>>("positions?per_page=100&sort=-level", { signal: ctl.signal })
+        .then((r) => setPositions(r.data.data))
+        .catch(() => undefined);
+    }
+    return () => ctl.abort();
+  }, [ready, mayGroups, mayUnits, mayPositions]);
+
   useEffect(() => {
     const ctl = new AbortController();
-    bff<Envelope<Page<Group>>>("groups?per_page=100&sort=name", { signal: ctl.signal })
-      .then((r) => setGroups(r.data.data))
-      .catch(() => undefined); // the table still works without group names
-    // Units are for administrators; without permission the unit picker is simply not shown.
-    bff<Envelope<Page<Unit>>>("units?per_page=100&sort=code", { signal: ctl.signal })
-      .then((r) => setUnits(r.data.data))
-      .catch(() => undefined);
-    // Positions: the picker of the user form; without permission it is simply not shown.
-    bff<Envelope<Page<Position>>>("positions?per_page=100&sort=-level", { signal: ctl.signal })
-      .then((r) => setPositions(r.data.data))
-      .catch(() => undefined);
     bff<Me>("auth/me", { signal: ctl.signal })
       .then((r) => setMeId(r.user_id))
       .catch(() => undefined);
@@ -84,7 +101,7 @@ export function UsersView() {
       })
       .catch((err: unknown) => {
         if (ctl.signal.aborted) return;
-        setError(errorText(err));
+        setError(pageErrorText(err));
       })
       .finally(() => {
         if (!ctl.signal.aborted) setLoading(false);
