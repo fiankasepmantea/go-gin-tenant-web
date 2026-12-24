@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { COOKIE } from "@/lib/constants";
 import { buildCsp } from "@/lib/csp";
-import { isPublicPath } from "@/lib/paths";
+import { isOperatorLogin, isOperatorPath, isPublicPath } from "@/lib/paths";
 
 // Two jobs, both on every page request:
 //  1. Cheap gate: pages other than the public ones (src/lib/paths.ts) need a session cookie. The real check is the API: an expired or revoked
@@ -9,7 +9,16 @@ import { isPublicPath } from "@/lib/paths";
 //  2. Content-Security-Policy with a per-request nonce. Next.js puts the nonce on its own scripts when it sees it
 //     in the policy of the request, so no inline script runs without it.
 export function middleware(req: NextRequest) {
-  if (!isPublicPath(req.nextUrl.pathname) && !req.cookies.has(COOKIE.refresh)) {
+  const path = req.nextUrl.pathname;
+  if (isOperatorPath(path)) {
+    // The operator console is gated by the operator key cookie; the real check is the API (401 clears the cookie).
+    if (!isOperatorLogin(path) && !req.cookies.has(COOKIE.operator)) {
+      const url = req.nextUrl.clone();
+      url.pathname = "/operator/login";
+      url.search = "";
+      return NextResponse.redirect(url);
+    }
+  } else if (!isPublicPath(req.nextUrl.pathname) && !req.cookies.has(COOKIE.refresh)) {
     const url = req.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";

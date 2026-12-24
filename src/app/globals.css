@@ -252,6 +252,14 @@ a {
   background: var(--accent-soft);
   color: var(--success);
 }
+.badge-warn {
+  color: var(--danger);
+}
+.badge-bad {
+  border: 1px solid var(--danger);
+  background: var(--surface);
+  color: var(--danger);
+}
 
 /* ---------- shell ---------- */
 /* Phones: one column (top bar, then content). From 768px: sidebar on the left, content on the right. */

@@ -5,6 +5,7 @@ export const COOKIE = {
   refresh: "tc_refresh",
   tenant: "tc_tenant",
   lang: "tc_lang",
+  operator: "tc_operator", // the operator key of /operator (httpOnly, never readable by the browser)
 } as const;
 
 export const LANGS = ["id", "en"] as const;

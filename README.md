@@ -68,6 +68,18 @@ browser --same origin--> Next.js route handlers --server to server--> Go API (AP
   trusted proxies of the API (backend `docs/authentication.md`) or every user will share the address of this server.
 - Errors are shown by `error.code` (stable), never by message text; 5xx errors show the request id.
 
+## Operator console (`/operator`)
+
+For the person who runs the installation, not for tenant users: the tenants with their contract (period, grace days,
+amount), who is due or late, suspend and resume, and a button that runs the contract check at once. It is not an
+account of a tenant: it signs in with the **operator key** (the API needs `OPERATOR_KEY_SHA256`, see the backend guide
+"Contracts, due dates and automatic suspension"). The key is kept in an httpOnly, SameSite=Strict cookie (`tc_operator`,
+8 hours) and added to the calls by `src/app/api/operator/[...path]`, which only forwards the routes listed in
+`src/lib/operator.ts`. Share the address with nobody, and keep the key in a password manager.
+
+A tenant whose contract ended sees "The subscription of your organisation has ended" on the login page (API code
+`tenant_suspended`, only after a correct username and password).
+
 ## Tenant by subdomain (optional)
 
 By default the login form asks for the tenant code. With `TENANT_BASE_DOMAIN=app.example.com`, the address
