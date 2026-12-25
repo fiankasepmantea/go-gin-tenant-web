@@ -133,3 +133,32 @@ export async function removeLogo(): Promise<Envelope<TenantInfo>> {
 export async function removeAvatar(userId: string): Promise<void> {
   await bff(`users/${userId}/avatar`, { method: "DELETE" });
 }
+
+// Calls the operator API through its own proxy (src/app/api/operator). The operator key is in an httpOnly cookie; a
+// 401 means it is missing or was rotated, so the console asks for it again.
+export async function operatorApi<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (typeof init.body === "string" && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  headers.set("Accept", "application/json");
+  const res = await fetch(`/api/operator/${path}`, { ...init, headers, credentials: "same-origin", cache: "no-store" });
+  if (res.status === 401 && typeof window !== "undefined" && !window.location.pathname.startsWith("/operator/login")) {
+    window.location.assign("/operator/login");
+  }
+  if (!res.ok) throw await parseError(res);
+  return (await res.json()) as T;
+}
+
+export async function operatorLogin(key: string): Promise<void> {
+  const res = await fetch("/api/operator/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ key }),
+    credentials: "same-origin",
+    cache: "no-store",
+  });
+  if (!res.ok) throw await parseError(res);
+}
+
+export async function operatorLogout(): Promise<void> {
+  await fetch("/api/operator/logout", { method: "POST", credentials: "same-origin" });
+}

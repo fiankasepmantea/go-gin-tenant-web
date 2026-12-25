@@ -252,6 +252,14 @@ a {
   background: var(--accent-soft);
   color: var(--success);
 }
+.badge-warn {
+  color: var(--danger);
+}
+.badge-bad {
+  border: 1px solid var(--danger);
+  background: var(--surface);
+  color: var(--danger);
+}
 
 /* ---------- shell ---------- */
 /* Phones: one column (top bar, then content). From 768px: sidebar on the left, content on the right. */
@@ -390,6 +398,21 @@ a {
   flex-wrap: wrap;
   gap: 8px;
   align-items: flex-end;
+}
+/* The buttons at the top of a screen (import, add): full buttons, unlike the quiet row actions. */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+@media (max-width: 767px) {
+  .page-head .toolbar {
+    width: 100%;
+  }
+  .page-head .toolbar .btn {
+    flex: 1 1 160px;
+  }
 }
 .filters .field {
   flex: 1 1 160px;

@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { ApiError, bff, uploadAvatar } from "@/lib/api";
 import type { Envelope, Group, Position, Unit, User } from "@/lib/types";
+import { useCan } from "@/lib/can";
 import { ruleText, useI18n } from "@/i18n/provider";
 import { AvatarField } from "./AvatarField";
 import { Dialog } from "./Dialog";
@@ -24,6 +25,8 @@ export function AddUserDialog({
   onCreated: () => void;
 }) {
   const { t, errorText } = useI18n();
+  // More groups mean more permissions: only the users who decide permissions hand them out.
+  const canExtra = useCan()("GET", "rbac/endpoints");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
@@ -179,7 +182,7 @@ export function AddUserDialog({
             ))}
           </select>
         </div>
-        {groups.length > 1 && (
+        {canExtra && groups.length > 1 && (
           <div className="field">
             <label className="check">
               <input type="checkbox" checked={extraOpen} onChange={(e) => setExtraOpen(e.target.checked)} />

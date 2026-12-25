@@ -10,14 +10,14 @@ import { Dialog } from "./Dialog";
 export function PositionDialog({
   open,
   position,
-  nextLevel,
+  ladder,
   onClose,
   onSaved,
 }: {
   open: boolean;
   position: Position | null;
   // The suggested level of a new position: ten above the highest one, so there is room to add jobs in between later.
-  nextLevel: number;
+  ladder: string;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -87,7 +87,7 @@ export function PositionDialog({
             min={0}
             max={1000}
             step={1}
-            defaultValue={position?.level ?? Math.min(nextLevel, 1000)}
+            defaultValue={position?.level ?? ""}
             required
             aria-invalid={fields.level ? true : undefined}
             aria-describedby="pos-level-help"
@@ -95,6 +95,7 @@ export function PositionDialog({
           <span id="pos-level-help" className={fields.level ? "field-error" : "muted"}>
             {fields.level ?? t("positions.levelHelp")}
           </span>
+          {ladder && <span className="muted">{t("positions.levelLadder", { list: ladder })}</span>}
         </div>
         <div className="field">
           <label htmlFor="pos-desc">{t("positions.description")}</label>

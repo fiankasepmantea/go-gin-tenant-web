@@ -13,6 +13,8 @@ interface I18n {
   t: (key: MessageKey, vars?: Vars) => string;
   // Turns an API error into a message in the current language.
   errorText: (err: unknown) => string;
+  // errorText for the load of a whole screen: a refusal says the account has no access to this page.
+  pageErrorText: (err: unknown) => string;
 }
 
 const Ctx = createContext<I18n | null>(null);
@@ -42,7 +44,9 @@ export function I18nProvider({ initialLang, children }: { initialLang: Lang; chi
       if (err.status >= 500 && err.requestId) text += ` (${t("error.requestId", { id: err.requestId })})`;
       return text;
     };
-    return { lang, setLang, t, errorText };
+    const pageErrorText = (err: unknown): string =>
+      err instanceof ApiError && err.status === 403 && err.code === "forbidden" ? t("error.forbiddenPage") : errorText(err);
+    return { lang, setLang, t, errorText, pageErrorText };
   }, [lang, setLang]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

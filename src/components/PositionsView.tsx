@@ -15,7 +15,7 @@ const PER_PAGE = 100;
 
 // The master list of jobs. The most senior is on top: the order of the levels is the ladder of the organisation.
 export function PositionsView() {
-  const { t, errorText } = useI18n();
+  const { t, errorText, pageErrorText } = useI18n();
   const can = useCan();
   const [importOpen, setImportOpen] = useState(false);
   const [data, setData] = useState<Page<Position> | null>(null);
@@ -39,7 +39,7 @@ export function PositionsView() {
         setError(null);
       })
       .catch((err: unknown) => {
-        if (!ctl.signal.aborted) setError(errorText(err));
+        if (!ctl.signal.aborted) setError(pageErrorText(err));
       })
       .finally(() => {
         if (!ctl.signal.aborted) setLoading(false);
@@ -78,7 +78,7 @@ export function PositionsView() {
           <h1>{t("positions.title")}</h1>
           <p className="muted">{t("positions.count", { n: data?.total_data ?? 0 })}</p>
         </div>
-        <div className="actions">
+        <div className="toolbar">
           {can("POST", "positions/import") && (
             <button type="button" className="btn" onClick={() => setImportOpen(true)}>
               {t("import.button")}
@@ -145,7 +145,7 @@ export function PositionsView() {
         <PositionDialog
           open
           position={formFor === "new" ? null : formFor}
-          nextLevel={(rows[0]?.level ?? 0) + 10}
+          ladder={rows.map((r) => `${r.name} ${r.level}`).join(" · ")}
           onClose={() => setFormFor(null)}
           onSaved={reload}
         />

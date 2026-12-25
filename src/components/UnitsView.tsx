@@ -14,7 +14,7 @@ import { UnitDialog } from "./UnitDialog";
 const PER_PAGE = 100;
 
 export function UnitsView() {
-  const { t, errorText } = useI18n();
+  const { t, errorText, pageErrorText } = useI18n();
   const can = useCan();
   const [importOpen, setImportOpen] = useState(false);
   const [data, setData] = useState<Page<Unit> | null>(null);
@@ -38,7 +38,7 @@ export function UnitsView() {
         setError(null);
       })
       .catch((err: unknown) => {
-        if (!ctl.signal.aborted) setError(errorText(err));
+        if (!ctl.signal.aborted) setError(pageErrorText(err));
       })
       .finally(() => {
         if (!ctl.signal.aborted) setLoading(false);
@@ -85,7 +85,7 @@ export function UnitsView() {
           <h1>{t("units.title")}</h1>
           <p className="muted">{t("units.count", { n: data?.total_data ?? 0 })}</p>
         </div>
-        <div className="actions">
+        <div className="toolbar">
           {can("POST", "units/import") && (
             <button type="button" className="btn" onClick={() => setImportOpen(true)}>
               {t("import.button")}

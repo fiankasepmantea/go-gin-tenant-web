@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { ApiError, bff } from "@/lib/api";
 import type { Group } from "@/lib/types";
+import { useCan } from "@/lib/can";
 import { ruleText, useI18n } from "@/i18n/provider";
 import { Dialog } from "./Dialog";
 
@@ -18,28 +19,48 @@ const HELP = {
 export function GroupDialog({
   open,
   group,
+  others,
+  myRank,
   onClose,
   onSaved,
 }: {
   open: boolean;
   group: Group | null;
+  // The groups the user can see, to show the ladder of levels; and the level of the user (null: not known).
+  others: Group[];
+  myRank: number | null;
   onClose: () => void;
   onSaved: () => void;
 }) {
   const { t, errorText } = useI18n();
+  const can = useCan();
+  // Only users who decide permissions see the whole tenant; a commander adds groups that show the own unit and below.
+  const canTenant = can("GET", "rbac/endpoints");
+  // A commander (cannot decide permissions) manages groups below the own level only; whoever sees the whole tenant
+  // is not limited, but still needs to know where the new group sits in the ladder.
+  const limit = !canTenant && myRank && myRank > 0 ? myRank - 1 : 1000;
+  const ladder = others
+    .filter((g) => g.group_id !== group?.group_id && (g.default_rank ?? 0) > 0)
+    .sort((a, b) => (b.default_rank ?? 0) - (a.default_rank ?? 0));
+  const ladderText = ladder.map((g) => `${g.name} ${g.default_rank}`).join(" · ");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
-  const [visibility, setVisibility] = useState<Visibility>(group?.user_visibility ?? "tenant");
+  const [visibility, setVisibility] = useState<Visibility>(group?.user_visibility ?? (canTenant ? "tenant" : "unit"));
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
+    const rank = Number(f.get("default_rank") ?? 0);
+    if (rank > limit) {
+      setFields({ default_rank: t("groups.levelTooHigh", { n: limit }) });
+      return;
+    }
     const payload = {
       name: String(f.get("name") ?? "").trim(),
       description: String(f.get("description") ?? "").trim(),
       user_visibility: visibility,
-      default_rank: Number(f.get("default_rank") ?? 0),
+      default_rank: rank,
     };
 
     setPending(true);
@@ -109,7 +130,7 @@ export function GroupDialog({
             value={visibility}
             onChange={(e) => setVisibility(e.target.value === "group" || e.target.value === "unit" ? e.target.value : "tenant")}
           >
-            <option value="tenant">{t("groups.visibilityTenant")}</option>
+            {canTenant && <option value="tenant">{t("groups.visibilityTenant")}</option>}
             <option value="group">{t("groups.visibilityGroup")}</option>
             <option value="unit">{t("groups.visibilityUnit")}</option>
           </select>
@@ -123,15 +144,20 @@ export function GroupDialog({
             type="number"
             className="input"
             min={0}
-            max={1000}
+            max={limit}
             step={1}
-            defaultValue={group?.default_rank ?? 0}
+            defaultValue={group ? (group.default_rank ?? 0) : ""}
             required
+            aria-invalid={fields.default_rank ? true : undefined}
             aria-describedby="group-default-rank-help"
           />
-          <span id="group-default-rank-help" className="muted">
-            {t("groups.defaultRankHelp")}
+          <span id="group-default-rank-help" className={fields.default_rank ? "field-error" : "muted"}>
+            {fields.default_rank ?? t("groups.defaultRankHelp")}
           </span>
+          <span className="muted">
+            {limit < 1000 ? t("groups.levelLimit", { n: myRank ?? 0, max: limit }) : ladder.length > 0 ? t("groups.levelTop", { n: ladder[0]?.default_rank ?? 0 }) : ""}
+          </span>
+          {ladderText && <span className="muted">{t("groups.levelLadder", { list: ladderText })}</span>}
         </div>
         <div className="dialog-actions">
           <button type="button" className="btn" onClick={onClose}>
