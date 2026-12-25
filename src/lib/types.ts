@@ -100,6 +100,8 @@ export interface Position {
   name: string;
   level: number;
   description: string;
+  // Only one active holder per unit (Kapolri, Kapolda, Kapolres, Kapolsek). Absent on an older API: no limit.
+  unique_per_unit?: boolean;
   // Whether the user who asked may edit or delete the position (only below their own level). Absent on an older API.
   can_manage?: boolean;
 }
@@ -122,8 +124,12 @@ export interface Permissions {
   endpoint_ids: string[];
 }
 
-// One move of a user between units or groups (GET /users/:id/transfers). Names and codes are as they were at the
-// time of the move, so a rename later does not rewrite history. null: none (no unit, no group).
+// What a history row records: a move to another unit or group, a level that went up or down, or only a new position.
+export type TransferKind = "transfer" | "promotion" | "demotion" | "position";
+
+// One change of a user between units, groups or positions (GET /users/:id/transfers). Names and codes are as they
+// were at the time of the change, so a rename later does not rewrite history. null: none (no unit, no group).
+// The fields after created_at are absent on an older API.
 export interface Transfer {
   user_transfer_id: string;
   user_id: string;
@@ -135,6 +141,12 @@ export interface Transfer {
   from_group_name: string | null;
   to_group_name: string | null;
   created_at: string;
+  kind?: TransferKind;
+  from_position_name?: string | null;
+  to_position_name?: string | null;
+  from_rank?: number | null;
+  to_rank?: number | null;
+  changed_by_name?: string | null;
 }
 
 // The own tenant (GET /tenant): what the login page and the console show of it.

@@ -33,6 +33,7 @@ export function PositionDialog({
       name: String(f.get("name") ?? "").trim(),
       level: Number(f.get("level") ?? 0),
       description: String(f.get("description") ?? "").trim(),
+      unique_per_unit: f.get("unique_per_unit") === "on",
     });
 
     setPending(true);
@@ -107,6 +108,13 @@ export function PositionDialog({
             maxLength={300}
             autoComplete="off"
           />
+        </div>
+        <div className="field">
+          <label className="check">
+            <input type="checkbox" name="unique_per_unit" defaultChecked={position?.unique_per_unit ?? false} />
+            {t("positions.uniqueLabel")}
+          </label>
+          <span className="muted">{t("positions.uniqueHelp")}</span>
         </div>
         <div className="dialog-actions">
           <button type="button" className="btn" onClick={onClose}>

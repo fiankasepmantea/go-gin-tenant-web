@@ -34,9 +34,9 @@ export function GroupDialog({
 }) {
   const { t, errorText } = useI18n();
   const can = useCan();
-  // Only users who decide permissions see the whole tenant; a commander adds groups that show the own unit and below.
+  // Only users who decide permissions see the whole tenant; a superior adds groups that show the own unit and below.
   const canTenant = can("GET", "rbac/endpoints");
-  // A commander (cannot decide permissions) manages groups below the own level only; whoever sees the whole tenant
+  // A superior (cannot decide permissions) manages groups below the own level only; whoever sees the whole tenant
   // is not limited, but still needs to know where the new group sits in the ladder.
   const limit = !canTenant && myRank && myRank > 0 ? myRank - 1 : 1000;
   const ladder = others
