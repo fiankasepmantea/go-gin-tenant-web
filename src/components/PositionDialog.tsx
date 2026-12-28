@@ -33,7 +33,7 @@ export function PositionDialog({
       name: String(f.get("name") ?? "").trim(),
       level: Number(f.get("level") ?? 0),
       description: String(f.get("description") ?? "").trim(),
-      unique_per_unit: f.get("unique_per_unit") === "on",
+      max_per_unit: Number(f.get("max_per_unit") || 0),
     });
 
     setPending(true);
@@ -110,11 +110,18 @@ export function PositionDialog({
           />
         </div>
         <div className="field">
-          <label className="check">
-            <input type="checkbox" name="unique_per_unit" defaultChecked={position?.unique_per_unit ?? false} />
-            {t("positions.uniqueLabel")}
-          </label>
-          <span className="muted">{t("positions.uniqueHelp")}</span>
+          <label htmlFor="position-max">{t("positions.maxLabel")}</label>
+          <input
+            id="position-max"
+            name="max_per_unit"
+            type="number"
+            inputMode="numeric"
+            className="input"
+            min={0}
+            max={1000}
+            defaultValue={position?.max_per_unit ?? 0}
+          />
+          <span className="muted">{t("positions.maxHelp")}</span>
         </div>
         <div className="dialog-actions">
           <button type="button" className="btn" onClick={onClose}>

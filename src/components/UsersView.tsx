@@ -29,6 +29,10 @@ export function UsersView() {
   const mayGroups = can("GET", "groups");
   const mayUnits = can("GET", "units");
   const mayPositions = can("GET", "positions");
+  // Mutasi, Naik jabatan and Turun jabatan are permissions of their own (only the heads of units that have units below)
+  const mayTransfer = can("POST", "users/:id/transfer");
+  const mayPromote = can("POST", "users/:id/promote");
+  const mayDemote = can("POST", "users/:id/demote");
   // A user who decides permissions chooses anything; every other user chooses only what is below their own level.
   const canTenant = can("GET", "rbac/endpoints");
   const [myRank, setMyRank] = useState<number | null>(null);
@@ -327,22 +331,24 @@ export function UsersView() {
                             {t("users.delete")}
                           </button>
                         )}
-                        {(can("PATCH", "users/:id") || can("GET", "users/:id/transfers")) && (
+                        {(mayTransfer || mayPromote || mayDemote || can("GET", "users/:id/transfers")) && (
                           <details className="more">
                             <summary className="btn btn-sm">{t("users.more")}</summary>
                             <div className="more-list">
-                              {can("PATCH", "users/:id") && (
-                                <>
-                                  <button type="button" className="btn btn-sm" onClick={(e) => openAction(e, { kind: "transfer", user: u })}>
-                                    {t("users.transfer")}
-                                  </button>
-                                  <button type="button" className="btn btn-sm" onClick={(e) => openAction(e, { kind: "promote", user: u })}>
-                                    {t("users.promote")}
-                                  </button>
-                                  <button type="button" className="btn btn-sm" onClick={(e) => openAction(e, { kind: "demote", user: u })}>
-                                    {t("users.demote")}
-                                  </button>
-                                </>
+                              {mayTransfer && (
+                                <button type="button" className="btn btn-sm" onClick={(e) => openAction(e, { kind: "transfer", user: u })}>
+                                  {t("users.transfer")}
+                                </button>
+                              )}
+                              {mayPromote && (
+                                <button type="button" className="btn btn-sm" onClick={(e) => openAction(e, { kind: "promote", user: u })}>
+                                  {t("users.promote")}
+                                </button>
+                              )}
+                              {mayDemote && (
+                                <button type="button" className="btn btn-sm" onClick={(e) => openAction(e, { kind: "demote", user: u })}>
+                                  {t("users.demote")}
+                                </button>
                               )}
                               {can("GET", "users/:id/transfers") && (
                                 <button

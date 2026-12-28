@@ -101,7 +101,7 @@ export interface Position {
   level: number;
   description: string;
   // Only one active holder per unit (Kapolri, Kapolda, Kapolres, Kapolsek). Absent on an older API: no limit.
-  unique_per_unit?: boolean;
+  max_per_unit?: number;
   // Whether the user who asked may edit or delete the position (only below their own level). Absent on an older API.
   can_manage?: boolean;
 }

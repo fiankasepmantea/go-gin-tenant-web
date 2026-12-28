@@ -119,7 +119,7 @@ export function PositionsView() {
                   <strong>{p.name}</strong>
                 </td>
                 <td data-label={t("positions.holders")}>
-                  {p.unique_per_unit ? <span className="badge badge-ok">{t("positions.onePerUnit")}</span> : <span className="muted">{t("positions.manyPerUnit")}</span>}
+                  {(p.max_per_unit ?? 0) > 0 ? <span className="badge badge-ok">{t("positions.maxPerUnit", { n: p.max_per_unit ?? 0 })}</span> : <span className="muted">{t("positions.manyPerUnit")}</span>}
                 </td>
                 <td data-label={t("positions.description")}>{p.description || "—"}</td>
                 <td className="num">

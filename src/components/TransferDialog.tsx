@@ -50,7 +50,7 @@ export function TransferDialog({
     setPending(true);
     setError(null);
     try {
-      await bff(`users/${user.user_id}`, { method: "PATCH", body: JSON.stringify(payload) });
+      await bff(`users/${user.user_id}/transfer`, { method: "POST", body: JSON.stringify(payload) });
       onSaved();
       onClose();
     } catch (err) {
