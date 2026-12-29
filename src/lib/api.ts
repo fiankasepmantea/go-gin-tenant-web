@@ -33,10 +33,20 @@ async function parseError(res: Response): Promise<ApiError> {
   );
 }
 
-function redirectToLogin(): void {
+function redirectToLogin(notice?: string): void {
   if (typeof window !== "undefined" && !window.location.pathname.startsWith("/login")) {
-    window.location.assign("/login");
+    window.location.assign(notice ? `/login?notice=${notice}` : "/login");
   }
+}
+
+// A suspended tenant (or one whose contract ended) is refused on every request, even with a token that has not
+// expired: end the session and go back to the login, which says why.
+async function leaveSuspended(err: ApiError): Promise<ApiError> {
+  if (err.status === 403 && err.code === "tenant_suspended") {
+    await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).catch(() => undefined);
+    redirectToLogin("suspended");
+  }
+  return err;
 }
 
 // Calls the Go API through the proxy and returns the parsed JSON body (undefined for 204).
@@ -53,7 +63,7 @@ export async function bff<T>(path: string, init: RequestInit = {}): Promise<T> {
     redirectToLogin();
     throw await parseError(res);
   }
-  if (!res.ok) throw await parseError(res);
+  if (!res.ok) throw await leaveSuspended(await parseError(res));
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
 }
@@ -61,7 +71,7 @@ export async function bff<T>(path: string, init: RequestInit = {}): Promise<T> {
 export async function bffBlob(path: string): Promise<Blob> {
   const res = await fetch(`/api/bff/${path}`, { credentials: "same-origin", cache: "no-store" });
   if (res.status === 401) redirectToLogin();
-  if (!res.ok) throw await parseError(res);
+  if (!res.ok) throw await leaveSuspended(await parseError(res));
   return res.blob();
 }
 

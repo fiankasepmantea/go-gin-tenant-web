@@ -27,7 +27,7 @@ export function LoginForm({
   // The tenant used last, to fill the code field in (default mode) or to propose the address (subdomain mode).
   lastTenant?: string;
   baseDomain?: string;
-  notice?: "password-reset" | "password-changed";
+  notice?: "password-reset" | "password-changed" | "suspended";
 }) {
   const { t, errorText } = useI18n();
   const [pending, setPending] = useState(false);
@@ -74,8 +74,8 @@ export function LoginForm({
         <p className="muted">{t("login.subtitle")}</p>
 
         {notice && (
-          <div className="alert alert-ok" role="status">
-            {t(notice === "password-reset" ? "login.noticeReset" : "login.noticeChanged")}
+          <div className={notice === "suspended" ? "alert" : "alert alert-ok"} role={notice === "suspended" ? "alert" : "status"}>
+            {t(notice === "password-reset" ? "login.noticeReset" : notice === "suspended" ? "error.tenant_suspended" : "login.noticeChanged")}
           </div>
         )}
         {error && (

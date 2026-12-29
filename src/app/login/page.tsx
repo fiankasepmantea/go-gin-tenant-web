@@ -20,7 +20,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       baseDomain={TENANT_BASE_DOMAIN || undefined}
       tenant={tenant ?? undefined}
       lastTenant={lastTenant}
-      notice={notice === "password-reset" || notice === "password-changed" ? notice : undefined}
+      notice={notice === "password-reset" || notice === "password-changed" || notice === "suspended" ? notice : undefined}
     />
   );
 }
