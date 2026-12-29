@@ -6,7 +6,8 @@ import type { Unit } from "@/lib/types";
 import { ruleText, useI18n } from "@/i18n/provider";
 import { Dialog } from "./Dialog";
 
-// Creates a unit, or renames one when `unit` is given. The code builds the tree, so it is set once and never changes.
+// Creates a unit, or changes one when `unit` is given. The code builds the tree: changing it also changes the code of
+// every unit below (the backend does that in one step), so the help says so.
 export function UnitDialog({
   open,
   unit,
@@ -32,13 +33,22 @@ export function UnitDialog({
     setError(null);
     setFields({});
     try {
-      if (unit) await bff(`units/${unit.unit_id}`, { method: "PATCH", body: JSON.stringify({ name }) });
-      else await bff("units", { method: "POST", body: JSON.stringify({ code: String(f.get("code") ?? "").trim(), name }) });
+      const code = String(f.get("code") ?? "").trim();
+      if (unit) {
+        // The code is sent only when it changed.
+        const body: Record<string, string> = { name };
+        if (code !== unit.code) body.code = code;
+        await bff(`units/${unit.unit_id}`, { method: "PATCH", body: JSON.stringify(body) });
+      } else {
+        await bff("units", { method: "POST", body: JSON.stringify({ code, name }) });
+      }
       onSaved();
       onClose();
     } catch (err) {
-      if (err instanceof ApiError && err.code === "conflict") {
+      if (err instanceof ApiError && err.status === 409) {
         setError(t("units.codeTaken"));
+      } else if (err instanceof ApiError && unit && err.status === 400 && err.details.length === 0) {
+        setError(t("units.codeRelated"));
       } else {
         setError(errorText(err));
       }
@@ -71,13 +81,12 @@ export function UnitDialog({
             pattern="[0-9]{1,30}"
             maxLength={30}
             required
-            readOnly={Boolean(unit)}
             autoComplete="off"
             aria-invalid={fields.code ? true : undefined}
             aria-describedby="unit-code-help"
           />
           <span id="unit-code-help" className={fields.code ? "field-error" : "muted"}>
-            {fields.code ?? t("units.codeHelp")}
+            {fields.code ?? (unit ? t("units.codeEditHelp") : t("units.codeHelp"))}
           </span>
         </div>
         <div className="field">

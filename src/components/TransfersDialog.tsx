@@ -2,17 +2,25 @@
 
 import { useEffect, useState } from "react";
 import { bff } from "@/lib/api";
-import type { Envelope, Transfer, User } from "@/lib/types";
+import type { Envelope, Transfer, TransferKind, User } from "@/lib/types";
 import { useI18n } from "@/i18n/provider";
+import type { MessageKey } from "@/i18n/messages";
 import { Dialog } from "./Dialog";
 
-// "12345 · Polres Bandung", or the dash for none.
+// "Polres Bandung (12345)": the name first and the code in brackets, or the word for none.
 function unitText(code: string | null, name: string | null, none: string): string {
   if (!code && !name) return none;
-  return [code, name].filter(Boolean).join(" · ");
+  if (name && code) return `${name} (${code})`;
+  return name ?? code ?? none;
 }
 
-// The history of the moves of one user between units and groups, newest first.
+// "Kapolsek (50)": the name of the position with its level, or the word for none.
+function positionText(name: string | null | undefined, rank: number | null | undefined, none: string): string {
+  if (!name && rank == null) return none;
+  return rank == null ? (name ?? none) : `${name ?? none} (${rank})`;
+}
+
+// The history of one user: moves between units and groups, promotions, demotions and position changes, newest first.
 export function TransfersDialog({ open, user, onClose }: { open: boolean; user: User; onClose: () => void }) {
   const { t, lang, errorText } = useI18n();
   const [rows, setRows] = useState<Transfer[] | null>(null);
@@ -32,6 +40,12 @@ export function TransfersDialog({ open, user, onClose }: { open: boolean; user: 
 
   const fmt = new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "id-ID", { dateStyle: "medium", timeStyle: "short" });
   const none = t("transfers.none");
+  const kindLabel: Record<TransferKind, MessageKey> = {
+    transfer: "transfers.kindTransfer",
+    promotion: "transfers.kindPromotion",
+    demotion: "transfers.kindDemotion",
+    position: "transfers.kindPosition",
+  };
 
   return (
     <Dialog open={open} onClose={onClose} title={t("transfers.title", { name: user.name })}>
@@ -48,9 +62,16 @@ export function TransfersDialog({ open, user, onClose }: { open: boolean; user: 
             {rows.map((r) => {
               const unitMoved = r.from_unit_code !== r.to_unit_code;
               const groupMoved = r.from_group_name !== r.to_group_name;
+              const positionMoved = (r.from_position_name ?? null) !== (r.to_position_name ?? null) || (r.from_rank ?? null) !== (r.to_rank ?? null);
+              // An older API sends no kind: a row then is a move.
+              const kind: TransferKind = r.kind ?? "transfer";
               return (
                 <li key={r.user_transfer_id}>
-                  <time dateTime={r.created_at}>{fmt.format(new Date(r.created_at))}</time>
+                  <p>
+                    <span className="badge">{t(kindLabel[kind])}</span>{" "}
+                    <time dateTime={r.created_at}>{fmt.format(new Date(r.created_at))}</time>
+                    {r.changed_by_name ? <span className="muted"> · {t("transfers.by", { name: r.changed_by_name })}</span> : null}
+                  </p>
                   {unitMoved && (
                     <p>
                       <span className="muted">{t("transfers.unit")}: </span>
@@ -61,6 +82,13 @@ export function TransfersDialog({ open, user, onClose }: { open: boolean; user: 
                     <p>
                       <span className="muted">{t("transfers.group")}: </span>
                       {r.from_group_name ?? none} → <strong>{r.to_group_name ?? none}</strong>
+                    </p>
+                  )}
+                  {positionMoved && (
+                    <p>
+                      <span className="muted">{t("transfers.position")}: </span>
+                      {positionText(r.from_position_name, r.from_rank, none)} →{" "}
+                      <strong>{positionText(r.to_position_name, r.to_rank, none)}</strong>
                     </p>
                   )}
                 </li>

@@ -4,6 +4,8 @@ import { useState, type FormEvent } from "react";
 import { ApiError, bff, uploadAvatar } from "@/lib/api";
 import type { Envelope, Group, Position, Unit, User } from "@/lib/types";
 import { useCan } from "@/lib/can";
+import { groupsBelow, positionsBelow } from "@/lib/levels";
+import { userChangeError } from "@/lib/userErrors";
 import { ruleText, useI18n } from "@/i18n/provider";
 import { AvatarField } from "./AvatarField";
 import { Dialog } from "./Dialog";
@@ -14,6 +16,7 @@ export function AddUserDialog({
   groups,
   units,
   positions,
+  limit,
   onClose,
   onCreated,
 }: {
@@ -21,6 +24,8 @@ export function AddUserDialog({
   groups: Group[];
   units: Unit[];
   positions: Position[];
+  // The level below which the signed-in user chooses groups and positions (null: no limit, see lib/levels).
+  limit: number | null;
   onClose: () => void;
   onCreated: () => void;
 }) {
@@ -47,6 +52,9 @@ export function AddUserDialog({
   // With positions the level comes from the position (the master list of jobs); without them, from the group.
   const [positionId, setPositionId] = useState("");
   const position = positions.find((p) => p.position_id === positionId);
+  // Only what is below the own level can be given to a new user.
+  const pickGroups = groupsBelow(groups, limit);
+  const pickPositions = positionsBelow(positions, limit);
   const positionLadder = positions
     .slice()
     .sort((x, y) => x.level - y.level)
@@ -92,7 +100,7 @@ export function AddUserDialog({
       return;
     }
     if (unitId) payload.unit_id = unitId;
-    if (positions.length > 0) {
+    if (pickPositions.length > 0) {
       const positionId = String(f.get("position_id") ?? "");
       if (!positionId) {
         setError(t("users.positionRequired"));
@@ -122,7 +130,7 @@ export function AddUserDialog({
       onCreated();
       onClose();
     } catch (err) {
-      setError(errorText(err));
+      setError(userChangeError(err, t, errorText, position?.name));
       if (err instanceof ApiError) {
         const next: Record<string, string> = {};
         for (const d of err.details) next[d.field] = ruleText(t, d.rule);
@@ -175,7 +183,7 @@ export function AddUserDialog({
             <option value="" disabled>
               {t("users.chooseGroup")}
             </option>
-            {groups.map((g) => (
+            {pickGroups.map((g) => (
               <option key={g.group_id} value={g.group_id}>
                 {g.name}
               </option>
@@ -219,7 +227,7 @@ export function AddUserDialog({
             </select>
           </div>
         )}
-        {positions.length > 0 && (
+        {pickPositions.length > 0 && (
           <div className="field">
             <label htmlFor="add-position">{t("users.position")}</label>
             <select
@@ -233,7 +241,7 @@ export function AddUserDialog({
               <option value="" disabled>
                 {t("users.choosePosition")}
               </option>
-              {positions.map((p) => (
+              {pickPositions.map((p) => (
                 <option key={p.position_id} value={p.position_id}>
                   {p.name} ({p.level})
                 </option>

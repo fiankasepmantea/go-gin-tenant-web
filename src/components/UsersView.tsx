@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type MouseEvent as ReactMouseEvent } from "react";
 import { bff } from "@/lib/api";
 import type { Envelope, Group, Me, Page, Position, Unit, User } from "@/lib/types";
 import { useI18n } from "@/i18n/provider";
@@ -11,11 +11,16 @@ import { useCan, usePermissionsReady } from "@/lib/can";
 import { Avatar } from "./Avatar";
 import { ImportDialog } from "./ImportDialog";
 import { TransfersDialog } from "./TransfersDialog";
+import { TransferDialog } from "./TransferDialog";
+import { LevelChangeDialog } from "./LevelChangeDialog";
+import { levelLimit } from "@/lib/levels";
 
-const PER_PAGE = 20;
+// Ten rows a page: a table of ten reads at a glance, on a phone too.
+const PER_PAGE = 10;
 
 type StatusFilter = "" | "true" | "false";
 type Pending = { kind: "delete" | "deactivate"; user: User } | null;
+type Action = { kind: "transfer" | "promote" | "demote"; user: User } | null;
 
 export function UsersView() {
   const { t, errorText, pageErrorText } = useI18n();
@@ -24,6 +29,14 @@ export function UsersView() {
   const mayGroups = can("GET", "groups");
   const mayUnits = can("GET", "units");
   const mayPositions = can("GET", "positions");
+  // Mutasi, Naik jabatan and Turun jabatan are permissions of their own (only the heads of units that have units below)
+  const mayTransfer = can("POST", "users/:id/transfer");
+  const mayPromote = can("POST", "users/:id/promote");
+  const mayDemote = can("POST", "users/:id/demote");
+  // A user who decides permissions chooses anything; every other user chooses only what is below their own level.
+  const canTenant = can("GET", "rbac/endpoints");
+  const [myRank, setMyRank] = useState<number | null>(null);
+  const limit = levelLimit(canTenant, myRank);
 
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<StatusFilter>("");
@@ -49,6 +62,7 @@ export function UsersView() {
   const [pending, setPending] = useState<Pending>(null);
   const [editing, setEditing] = useState<User | null>(null);
   const [history, setHistory] = useState<User | null>(null);
+  const [action, setAction] = useState<Action>(null);
 
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
 
@@ -80,10 +94,15 @@ export function UsersView() {
   useEffect(() => {
     const ctl = new AbortController();
     bff<Me>("auth/me", { signal: ctl.signal })
-      .then((r) => setMeId(r.user_id))
+      .then((r) => {
+        setMeId(r.user_id);
+        // The own level decides what the pickers offer. Only a user who does not decide permissions needs it.
+        if (canTenant || !ready) return undefined;
+        return bff<Envelope<User>>(`users/${r.user_id}`, { signal: ctl.signal }).then((u) => setMyRank(u.data.group_rank ?? null));
+      })
       .catch(() => undefined);
     return () => ctl.abort();
-  }, []);
+  }, [canTenant, ready]);
 
   useEffect(() => {
     const ctl = new AbortController();
@@ -140,6 +159,16 @@ export function UsersView() {
     // Deleting the last row of the last page would leave an empty page behind.
     if (data && data.data.length === 1 && page > 1) setPage(page - 1);
     else reload();
+  }
+
+  // The menu "More" closes when one of its actions is chosen.
+  function closeMenu(el: HTMLElement) {
+    el.closest("details")?.removeAttribute("open");
+  }
+
+  function openAction(e: ReactMouseEvent<HTMLButtonElement>, next: NonNullable<Action>) {
+    closeMenu(e.currentTarget);
+    setAction(next);
   }
 
   const rows = data?.data ?? [];
@@ -284,11 +313,6 @@ export function UsersView() {
                             {t("users.edit")}
                           </button>
                         )}
-                        {can("GET", "users/:id/transfers") && (
-                          <button type="button" className="btn btn-sm" onClick={() => setHistory(u)}>
-                            {t("users.history")}
-                          </button>
-                        )}
                         {!can("PATCH", "users/:id") ? null : u.is_active ? (
                           <button type="button" className="btn btn-sm" onClick={() => setPending({ kind: "deactivate", user: u })}>
                             {t("users.deactivate")}
@@ -306,6 +330,40 @@ export function UsersView() {
                           <button type="button" className="btn btn-sm btn-danger" onClick={() => setPending({ kind: "delete", user: u })}>
                             {t("users.delete")}
                           </button>
+                        )}
+                        {(mayTransfer || mayPromote || mayDemote || can("GET", "users/:id/transfers")) && (
+                          <details className="more">
+                            <summary className="btn btn-sm">{t("users.more")}</summary>
+                            <div className="more-list">
+                              {mayTransfer && (
+                                <button type="button" className="btn btn-sm" onClick={(e) => openAction(e, { kind: "transfer", user: u })}>
+                                  {t("users.transfer")}
+                                </button>
+                              )}
+                              {mayPromote && (
+                                <button type="button" className="btn btn-sm" onClick={(e) => openAction(e, { kind: "promote", user: u })}>
+                                  {t("users.promote")}
+                                </button>
+                              )}
+                              {mayDemote && (
+                                <button type="button" className="btn btn-sm" onClick={(e) => openAction(e, { kind: "demote", user: u })}>
+                                  {t("users.demote")}
+                                </button>
+                              )}
+                              {can("GET", "users/:id/transfers") && (
+                                <button
+                                  type="button"
+                                  className="btn btn-sm"
+                                  onClick={(e) => {
+                                    closeMenu(e.currentTarget);
+                                    setHistory(u);
+                                  }}
+                                >
+                                  {t("users.history")}
+                                </button>
+                              )}
+                            </div>
+                          </details>
                         )}
                       </div>
                     )}
@@ -336,8 +394,23 @@ export function UsersView() {
         </div>
       </div>
 
-      {addOpen && <AddUserDialog open groups={groups} units={units} positions={positions} onClose={() => setAddOpen(false)} onCreated={reload} />}
-      {editing && <EditUserDialog open user={editing} groups={groups} units={units} positions={positions} onClose={() => setEditing(null)} onSaved={reload} />}
+      {addOpen && <AddUserDialog open groups={groups} units={units} positions={positions} limit={limit} onClose={() => setAddOpen(false)} onCreated={reload} />}
+      {editing && <EditUserDialog open user={editing} groups={groups} onClose={() => setEditing(null)} onSaved={reload} />}
+      {action?.kind === "transfer" && (
+        <TransferDialog open user={action.user} groups={groups} units={units} limit={limit} onClose={() => setAction(null)} onSaved={reload} />
+      )}
+      {(action?.kind === "promote" || action?.kind === "demote") && (
+        <LevelChangeDialog
+          open
+          user={action.user}
+          direction={action.kind}
+          groups={groups}
+          positions={positions}
+          limit={limit}
+          onClose={() => setAction(null)}
+          onSaved={reload}
+        />
+      )}
       {history && <TransfersDialog open user={history} onClose={() => setHistory(null)} />}
       {importOpen && <ImportDialog open onClose={() => setImportOpen(false)} onImported={reload} />}
       {pending && (

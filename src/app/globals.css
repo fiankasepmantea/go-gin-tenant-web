@@ -471,6 +471,42 @@ th.num {
   filter: none;
 }
 
+/* The "More" menu of a row: a disclosure that opens in the flow of the cell, so the table never clips it. */
+.more {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.more > summary {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  border-color: transparent;
+  background: transparent;
+}
+.more > summary::-webkit-details-marker {
+  display: none;
+}
+.more > summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-left: 8px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg) translateY(-2px);
+}
+.more[open] > summary::after {
+  transform: rotate(225deg);
+}
+.more-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 4px;
+}
+
 /* Phones: each row becomes a card, so Status and Actions are never hidden behind a sideways scroll. */
 @media (max-width: 767px) {
   .users-table {
