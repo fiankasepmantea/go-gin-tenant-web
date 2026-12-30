@@ -1,0 +1,10 @@
+.login-forgot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch);
+}
+
+.login-logo {
+  margin-bottom: 8px;
+}

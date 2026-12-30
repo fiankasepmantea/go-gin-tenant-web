@@ -1,0 +1,22 @@
+.seg {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.seg button {
+  min-width: var(--touch);
+  min-height: var(--touch);
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 510;
+  cursor: pointer;
+}
+
+.seg button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--primary);
+}

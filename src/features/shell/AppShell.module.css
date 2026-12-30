@@ -1,0 +1,111 @@
+/* Phones: one column (top bar, then content). From 768px: sidebar on the left, content on the right. */
+.shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+@media (min-width: 768px) {
+  .shell {
+    flex-direction: row;
+  }
+}
+
+.sidebar {
+  flex: 0 0 auto;
+  max-width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px 16px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+@media (min-width: 768px) {
+  .sidebar {
+    flex: 0 0 256px;
+    border-bottom: 0;
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+  }
+  .sidebar-foot {
+    margin-top: auto;
+  }
+}
+
+/* Phones: the sidebar becomes a compact top bar so the content starts near the top. */
+@media (max-width: 767px) {
+  /* Phones: the sidebar becomes a compact top bar so the content starts near the top. */
+  .sidebar {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    padding: 8px 16px;
+  }
+  .brand {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .nav {
+    order: 3;
+    flex: 1 1 100%;
+  }
+  .sidebar-foot {
+    margin-left: auto;
+  }
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.brand strong {
+  font-size: 16px;
+  font-weight: 590;
+  letter-spacing: -0.012em;
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.nav a {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  min-height: var(--touch);
+  padding: 0 12px;
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.nav a[aria-current="page"] {
+  background: var(--accent-soft);
+  color: var(--primary);
+  font-weight: 510;
+}
+
+.sidebar-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.brand-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

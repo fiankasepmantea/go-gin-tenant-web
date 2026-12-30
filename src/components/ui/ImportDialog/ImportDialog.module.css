@@ -1,0 +1,13 @@
+.mini-table {
+  min-width: 420px;
+  font-size: 13px;
+}
+
+.mini-table th {
+  background: transparent;
+  padding: 8px 0;
+}
+
+.mini-table td {
+  padding: 8px 0;
+}

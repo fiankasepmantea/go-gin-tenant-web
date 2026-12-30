@@ -1,0 +1,9 @@
+/* Shared shell rules. Loaded after globals.css, in this order (see src/app/layout.tsx). */
+.main {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: clamp(16px, 3vw, 32px);
+}

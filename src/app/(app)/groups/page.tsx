@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { GroupsView } from "@/components/GroupsView";
+import { GroupsView } from "@/features/groups/GroupsView";
 
 export const metadata: Metadata = { title: "Groups" };
 

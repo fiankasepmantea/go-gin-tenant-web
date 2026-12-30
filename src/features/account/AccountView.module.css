@@ -1,0 +1,6 @@
+.account-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(420px, 100%);
+}

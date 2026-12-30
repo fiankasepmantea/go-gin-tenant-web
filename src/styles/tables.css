@@ -1,0 +1,134 @@
+/* The list screens (users, groups, units, positions, operator): toolbar, table, row actions, phone cards. Loaded after globals.css, in this order (see src/app/layout.tsx). */
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+/* The buttons at the top of a screen (import, add): full buttons, unlike the quiet row actions. */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 767px) {
+  .page-head .toolbar {
+    width: 100%;
+  }
+  .page-head .toolbar .btn {
+    flex: 1 1 160px;
+  }
+}
+
+.table-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+}
+
+th {
+  padding: 12px 16px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 510;
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+  background: var(--surface-muted);
+}
+
+td {
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+td.num,
+th.num {
+  text-align: right;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* Row actions are quiet until hovered; the 44px target stays. */
+.actions .btn {
+  border-color: transparent;
+  background: transparent;
+}
+
+.actions .btn:hover {
+  background: var(--surface-muted);
+  filter: none;
+}
+
+/* Phones: each row becomes a card, so Status and Actions are never hidden behind a sideways scroll. */
+@media (max-width: 767px) {
+  /* Phones: each row becomes a card, so Status and Actions are never hidden behind a sideways scroll. */
+  .users-table {
+    min-width: 0;
+  }
+  .users-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .users-table tr {
+    display: block;
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+  }
+  .users-table tr:first-child {
+    border-top: 0;
+  }
+  .users-table td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 0;
+    border: 0;
+  }
+  .users-table td[data-label]::before {
+    content: attr(data-label);
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .users-table td.cell-name {
+    display: flex;
+    justify-content: flex-start;
+    padding-bottom: 8px;
+  }
+  .users-table td.num {
+    justify-content: flex-end;
+  }
+}
+
+.empty {
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--text-muted);
+}

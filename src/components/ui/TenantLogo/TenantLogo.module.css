@@ -1,0 +1,29 @@
+/* The logo of the tenant: any shape, kept whole inside a box, never stretched. */
+.tenant-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.tenant-logo img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.tenant-logo-sm {
+  width: 32px;
+  height: 32px;
+}
+
+.tenant-logo-md {
+  width: 56px;
+  height: 56px;
+}
+
+.tenant-logo-lg {
+  width: 96px;
+  height: 96px;
+}

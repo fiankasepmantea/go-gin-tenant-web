@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { OperatorLogin } from "@/components/OperatorLogin";
+import { OperatorLogin } from "@/features/operator/OperatorLogin";
 
 export const metadata: Metadata = { title: "Operator" };
 

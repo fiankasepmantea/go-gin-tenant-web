@@ -12,6 +12,13 @@ Backend: https://github.com/fiankasepmantea/go-gin-tenant-template (its `docs/ht
 - Every interactive target is at least 44px; every screen works at 375, 768 and 1280 px and in both themes.
 - Run `npm run check` before finishing.
 
+## Structure
+
+- One folder per feature: `src/features/<feature>/Component.tsx` with its own `Component.module.css` next to it (CSS Modules; access classes as `styles["class-name"]`). A feature may import `src/components/ui`, `src/lib` and `src/i18n`, never another feature.
+- Building blocks used by several features live in `src/components/ui/<Name>/` (component + its module). Do not copy a component between features: move it to `ui`.
+- `src/app/globals.css` holds only the design tokens, the reset and the base element rules. CSS shared by many components (buttons, fields, tables, dialog frame) is in `src/styles/*.css`, imported in order by `src/app/layout.tsx`. A class that only one component uses goes in that component's module, not in a global file.
+- Pages in `src/app` stay thin: they import a view from `src/features`.
+
 ## Forbidden
 
 - Reading, creating or committing real env files (`.env`, `.env.local`, ...). Only `*.example` files, without secrets.

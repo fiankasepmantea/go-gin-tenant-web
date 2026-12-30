@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
-import { LoginForm } from "@/components/LoginForm";
+import { LoginForm } from "@/features/auth/LoginForm";
 import { brandingOf } from "@/lib/branding";
 import { COOKIE } from "@/lib/constants";
 import { requestHost, tenantFromHost, TENANT_BASE_DOMAIN } from "@/lib/tenant";

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { ForgotPasswordForm } from "@/components/ForgotPasswordForm";
+import { ForgotPasswordForm } from "@/features/auth/ForgotPasswordForm";
 import { requestHost, tenantFromHost, TENANT_BASE_DOMAIN } from "@/lib/tenant";
 
 export const metadata: Metadata = { title: "Forgot password" };

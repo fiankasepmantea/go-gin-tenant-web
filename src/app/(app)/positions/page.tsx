@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { PositionsView } from "@/components/PositionsView";
+import { PositionsView } from "@/features/positions/PositionsView";
 
 export const metadata: Metadata = { title: "Positions" };
 
