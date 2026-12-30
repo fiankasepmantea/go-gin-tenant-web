@@ -10,6 +10,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog/ConfirmDialog";
 import { Dialog } from "@/components/ui/Dialog/Dialog";
 import { LangSwitch } from "@/components/ui/LangSwitch/LangSwitch";
 import { OperatorContractDialog } from "./OperatorContractDialog";
+import { OperatorTenantDialog } from "./OperatorTenantDialog";
 
 const BADGE: Record<OperatorState, string> = {
   suspended: "badge badge-bad",
@@ -29,6 +30,8 @@ export function OperatorView() {
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [editing, setEditing] = useState<OperatorTenant | null>(null);
+  const [renaming, setRenaming] = useState<OperatorTenant | null>(null);
+  const [creating, setCreating] = useState(false);
   const [suspending, setSuspending] = useState<OperatorTenant | null>(null);
   const [resuming, setResuming] = useState<OperatorTenant | null>(null);
   const [enforcing, setEnforcing] = useState(false);
@@ -105,6 +108,9 @@ export function OperatorView() {
         </div>
         <div className="toolbar">
           <LangSwitch />
+          <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
+            {t("operator.newTenant")}
+          </button>
           <button type="button" className="btn" onClick={enforce} disabled={enforcing}>
             {enforcing ? t("operator.enforcing") : t("operator.enforce")}
           </button>
@@ -159,6 +165,9 @@ export function OperatorView() {
                       <button type="button" className="btn btn-sm" onClick={() => setEditing(r)}>
                         {t("operator.editContract")}
                       </button>
+                      <button type="button" className="btn btn-sm" onClick={() => setRenaming(r)}>
+                        {t("operator.rename")}
+                      </button>
                       {r.status === "active" ? (
                         <button type="button" className="btn btn-sm btn-danger" onClick={() => setSuspending(r)}>
                           {t("operator.suspend")}
@@ -179,6 +188,8 @@ export function OperatorView() {
         {loading && rows.length === 0 && <p className="empty">{t("operator.loading")}</p>}
       </div>
 
+      {creating && <OperatorTenantDialog onClose={() => setCreating(false)} onSaved={reload} />}
+      {renaming && <OperatorTenantDialog tenant={renaming} onClose={() => setRenaming(null)} onSaved={reload} />}
       {editing && <OperatorContractDialog tenant={editing} onClose={() => setEditing(null)} onSaved={reload} />}
       {suspending && (
         <ConfirmDialog

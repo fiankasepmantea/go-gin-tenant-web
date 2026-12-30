@@ -8,10 +8,10 @@ const base: OperatorTenant = {
 
 describe("isOperatorRoute", () => {
   it("allows only the routes of the console", () => {
-    for (const p of ["tenants", "tenants/due", "tenants/acme/contract", "tenants/acme-2/suspend", "tenants/acme/resume", "enforce"]) {
+    for (const p of ["tenants", "tenants/due", "tenants/acme", "tenants/acme-2", "tenants/acme/contract", "tenants/acme-2/suspend", "tenants/acme/resume", "enforce"]) {
       expect(isOperatorRoute(p), p).toBe(true);
     }
-    for (const p of ["", "tenants/", "tenants/Acme/contract", "tenants/acme/delete", "tenants/a/contract", "enforce/x", "../users", "tenants/acme/../x/contract"]) {
+    for (const p of ["", "tenants/", "tenants/Acme", "tenants/a", "tenants/acme/", "tenants/Acme/contract", "tenants/acme/delete", "tenants/a/contract", "enforce/x", "../users", "tenants/acme/../x/contract"]) {
       expect(isOperatorRoute(p), p).toBe(false);
     }
   });

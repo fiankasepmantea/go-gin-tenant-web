@@ -108,6 +108,15 @@ export function forgotPassword(tenantCode: string, identifier: string): Promise<
   return postPublic("/api/auth/password/forgot", { tenant_code: tenantCode, identifier });
 }
 
+// Forgot password with a one-time code, sent by e-mail or WhatsApp.
+export function requestPasswordOtp(tenantCode: string, identifier: string, channel: string): Promise<void> {
+  return postPublic("/api/auth/password/otp/request", { tenant_code: tenantCode, identifier, channel });
+}
+
+export function resetPasswordWithOtp(tenantCode: string, identifier: string, code: string, newPassword: string): Promise<void> {
+  return postPublic("/api/auth/password/otp/reset", { tenant_code: tenantCode, identifier, code, new_password: newPassword });
+}
+
 export function resetPassword(token: string, newPassword: string): Promise<void> {
   return postPublic("/api/auth/password/reset", { token, new_password: newPassword });
 }

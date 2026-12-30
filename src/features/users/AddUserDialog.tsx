@@ -86,6 +86,7 @@ export function AddUserDialog({
     const payload: Record<string, unknown> = {
       username: String(f.get("username") ?? "").trim(),
       email: String(f.get("email") ?? "").trim(),
+      phone: String(f.get("phone") ?? "").trim(),
       name: String(f.get("name") ?? "").trim(),
       password: String(f.get("password") ?? ""),
       is_active: f.get("is_active") === "on",
@@ -176,6 +177,7 @@ export function AddUserDialog({
         {text("name", t("users.name"), { maxLength: 100, autoComplete: "off" })}
         {text("username", t("form.username"), { minLength: 3, maxLength: 64, autoCapitalize: "none", autoComplete: "off" })}
         {text("email", t("users.email"), { type: "email", maxLength: 254, autoComplete: "off" })}
+        {text("phone", t("users.phone"), { type: "tel", required: false, maxLength: 32, autoComplete: "off", placeholder: "0812…" })}
         {text("password", t("form.password"), { type: "password", minLength: 10, maxLength: 1024, autoComplete: "new-password" })}
         <div className="field">
           <label htmlFor="add-group">{t("users.group")}</label>

@@ -51,4 +51,4 @@ async function handle(req: NextRequest, ctx: { params: Promise<{ path: string[] 
   return new NextResponse(await upstream.arrayBuffer(), { status: upstream.status, headers: out });
 }
 
-export { handle as GET, handle as POST, handle as PUT };
+export { handle as GET, handle as POST, handle as PUT, handle as PATCH };

@@ -2,9 +2,11 @@
 
 import { useState, type FormEvent } from "react";
 import { ApiError, bff, logout } from "@/lib/api";
+import { cleanCode, isCodeError, type OtpChannel } from "@/lib/otp";
 import { ruleText, useI18n } from "@/i18n/provider";
 import { PasswordInput } from "@/components/ui/PasswordInput/PasswordInput";
 import { ProfileHero } from "@/components/ui/ProfileCard/ProfileCard";
+import { ContactCard } from "./ContactCard";
 import { TenantLogoCard } from "./TenantLogoCard";
 import styles from "./AccountView.module.css";
 
@@ -15,6 +17,27 @@ export function AccountView() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
+  // The server asks for a code only when it is set up that way: the step appears when the change is refused for it.
+  const [otpStep, setOtpStep] = useState(false);
+  const [channel, setChannel] = useState<OtpChannel>("email");
+  const [otpState, setOtpState] = useState<"idle" | "sending" | "sent">("idle");
+
+  async function sendCode() {
+    setOtpState("sending");
+    setError(null);
+    try {
+      await bff("auth/password/change/otp", { method: "POST", body: JSON.stringify({ channel }) });
+      setOtpState("sent");
+    } catch (err) {
+      setError(errorText(err));
+      if (err instanceof ApiError) {
+        const m: Record<string, string> = {};
+        for (const d of err.details) m[d.field] = ruleText(t, d.rule);
+        setFields(m);
+      }
+      setOtpState("idle");
+    }
+  }
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -30,7 +53,7 @@ export function AccountView() {
     try {
       await bff("auth/password/change", {
         method: "POST",
-        body: JSON.stringify({ current_password: String(f.get("current_password") ?? ""), new_password: next }),
+        body: JSON.stringify({ current_password: String(f.get("current_password") ?? ""), new_password: next, otp: cleanCode(String(f.get("otp") ?? "")) }),
       });
       await logout();
       window.location.assign("/login?notice=password-changed");
@@ -40,6 +63,7 @@ export function AccountView() {
         const m: Record<string, string> = {};
         for (const d of err.details) m[d.field] = ruleText(t, d.rule);
         setFields(m);
+        if (isCodeError(err.details)) setOtpStep(true);
       }
       setPending(false);
     }
@@ -61,6 +85,7 @@ export function AccountView() {
         </div>
       </div>
       <ProfileHero />
+      <ContactCard />
       <TenantLogoCard />
       <form onSubmit={onSubmit} className={styles["account-form"]}>
         {error && (
@@ -83,6 +108,28 @@ export function AccountView() {
           <PasswordInput id="confirm" name="confirm" required minLength={10} maxLength={1024} autoComplete="new-password" aria-invalid={fields.confirm ? true : undefined} aria-describedby={fields.confirm ? "acc-confirm-err" : undefined} />
           {err("confirm")}
         </div>
+        {otpStep && (
+          <fieldset className={`field ${styles["otp"]}`}>
+            <legend>{t("otp.needed")}</legend>
+            <div className={styles["otp-row"]}>
+              <select aria-label={t("otp.channel")} className="select" value={channel} onChange={(e) => setChannel(e.target.value as OtpChannel)}>
+                <option value="email">{t("otp.email")}</option>
+                <option value="whatsapp">{t("otp.whatsapp")}</option>
+              </select>
+              <button type="button" className="btn" onClick={sendCode} disabled={otpState === "sending"}>
+                {otpState === "sending" ? t("otp.sending") : otpState === "sent" ? t("otp.resend") : t("otp.send")}
+              </button>
+            </div>
+            {otpState === "sent" && (
+              <span className="muted" role="status">
+                {t("otp.sent")}
+              </span>
+            )}
+            <label htmlFor="otp">{t("otp.code")}</label>
+            <input id="otp" name="otp" className="input mono" inputMode="numeric" autoComplete="one-time-code" maxLength={12} aria-invalid={fields.code ? true : undefined} aria-describedby={fields.code ? "acc-code-err" : undefined} />
+            {err("code")}
+          </fieldset>
+        )}
         <button type="submit" className="btn btn-primary" disabled={pending}>
           {pending ? t("form.saving") : t("account.submit")}
         </button>

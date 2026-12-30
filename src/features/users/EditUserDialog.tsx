@@ -57,6 +57,7 @@ export function EditUserDialog({
     const payload: Record<string, string | string[]> = {
       name: String(f.get("name") ?? "").trim(),
       email: String(f.get("email") ?? "").trim(),
+      phone: String(f.get("phone") ?? "").trim(), // empty removes the number
     };
     // The extra groups are sent only when every one of them is in the list the picker shows.
     const current = user.extra_groups ?? [];
@@ -126,6 +127,19 @@ export function EditUserDialog({
         </p>
         {field("name", t("users.name"))}
         {field("email", t("users.email"), "email", 254)}
+        <div className="field">
+          <label htmlFor="edit-phone">{t("users.phone")}</label>
+          <input id="edit-phone" name="phone" type="tel" className="input" defaultValue={user.phone ?? ""} maxLength={32} autoComplete="off" placeholder="0812…" aria-invalid={fields.phone ? true : undefined} aria-describedby={fields.phone ? "edit-phone-err" : "edit-phone-help"} />
+          {fields.phone ? (
+            <span id="edit-phone-err" className="field-error">
+              {fields.phone}
+            </span>
+          ) : (
+            <span id="edit-phone-help" className="muted">
+              {t("users.phoneHelp")}
+            </span>
+          )}
+        </div>
         {canExtra && groups.length > 1 && (
           <div className="field">
             <label className="check">
