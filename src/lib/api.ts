@@ -117,6 +117,11 @@ export function resetPasswordWithOtp(tenantCode: string, identifier: string, cod
   return postPublic("/api/auth/password/otp/reset", { tenant_code: tenantCode, identifier, code, new_password: newPassword });
 }
 
+// Whether the link of the e-mail can still be used. Rejects with an ApiError (400 invalid_request) when it cannot.
+export function checkResetToken(token: string): Promise<void> {
+  return postPublic("/api/auth/password/reset/check", { token });
+}
+
 export function resetPassword(token: string, newPassword: string): Promise<void> {
   return postPublic("/api/auth/password/reset", { token, new_password: newPassword });
 }

@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
-import { ApiError, resetPassword } from "@/lib/api";
+import { useEffect, useState, type FormEvent } from "react";
+import { ApiError, checkResetToken, resetPassword } from "@/lib/api";
 import { ruleText, useI18n } from "@/i18n/provider";
 import { AuthCard } from "@/components/ui/AuthCard/AuthCard";
 import { PasswordInput } from "@/components/ui/PasswordInput/PasswordInput";
@@ -13,7 +13,25 @@ export function ResetPasswordForm({ token }: { token?: string }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(!token);
+  const [checking, setChecking] = useState(Boolean(token));
   const [fieldError, setFieldError] = useState<string | null>(null);
+
+  // A link that was used or has expired is refused at once, before anybody types a password. Any other failure
+  // (no network, a server error) shows the form: the reset itself decides.
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    checkResetToken(token)
+      .catch((err: unknown) => {
+        if (!cancelled && err instanceof ApiError && err.status === 400 && err.code === "invalid_request") setInvalid(true);
+      })
+      .finally(() => {
+        if (!cancelled) setChecking(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -42,6 +60,14 @@ export function ResetPasswordForm({ token }: { token?: string }) {
       }
       setPending(false);
     }
+  }
+
+  if (checking) {
+    return (
+      <AuthCard title={t("reset.title")}>
+        <p role="status">{t("reset.checking")}</p>
+      </AuthCard>
+    );
   }
 
   if (invalid) {
