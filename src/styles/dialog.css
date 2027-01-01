@@ -1,0 +1,7 @@
+/* Dialog frame shared by every dialog. Loaded after globals.css, in this order (see src/app/layout.tsx). */
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}

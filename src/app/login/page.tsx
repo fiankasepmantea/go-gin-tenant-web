@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
-import { LoginForm } from "@/components/LoginForm";
+import { LoginForm } from "@/features/auth/LoginForm";
 import { brandingOf } from "@/lib/branding";
 import { COOKIE } from "@/lib/constants";
 import { requestHost, tenantFromHost, TENANT_BASE_DOMAIN } from "@/lib/tenant";
@@ -20,7 +20,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       baseDomain={TENANT_BASE_DOMAIN || undefined}
       tenant={tenant ?? undefined}
       lastTenant={lastTenant}
-      notice={notice === "password-reset" || notice === "password-changed" ? notice : undefined}
+      notice={notice === "password-reset" || notice === "password-changed" || notice === "suspended" ? notice : undefined}
     />
   );
 }

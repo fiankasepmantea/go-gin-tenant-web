@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { UnitsView } from "@/components/UnitsView";
+import { UnitsView } from "@/features/units/UnitsView";
 
 export const metadata: Metadata = { title: "Units" };
 

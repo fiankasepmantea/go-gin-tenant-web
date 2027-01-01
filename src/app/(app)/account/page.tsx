@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AccountView } from "@/components/AccountView";
+import { AccountView } from "@/features/account/AccountView";
 
 export const metadata: Metadata = { title: "Account" };
 

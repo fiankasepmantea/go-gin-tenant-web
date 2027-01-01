@@ -128,8 +128,12 @@ More on running it in production (settings, reverse proxy, wildcard TLS, reset l
 ## Layout
 
 ```text
-src/app/              pages and route handlers (login, (app)/users, api/auth, api/bff)
-src/components/       UsersView, dialogs, shell, login form
+src/app/              pages (thin, they import a view from src/features), route handlers, globals.css (tokens and base only)
+# (login, (app)/users, api/auth, api/bff)
+src/features/         one folder per feature (auth, account, users, groups, units, positions, operator, shell):
+                      Component.tsx + Component.module.css side by side
+src/components/ui/    building blocks shared by several features (Dialog, PasswordInput, Avatar, ...), one folder each
+src/styles/           CSS shared by many components (controls, tables, dialog, auth, avatars, ...), loaded by src/app/layout.tsx
 src/i18n/             messages.ts (id + en, same keys enforced by the compiler) and the provider
 src/lib/              api.ts (browser client), server.ts (cookies, refresh), constants.ts, types.ts
 src/middleware.ts     redirects to /login when there is no session cookie

@@ -1,0 +1,19 @@
+.account-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(420px, 100%);
+}
+
+.otp {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.otp-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}

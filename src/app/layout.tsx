@@ -4,6 +4,13 @@ import { cookies } from "next/headers";
 import { COOKIE, parseLang } from "@/lib/constants";
 import { I18nProvider } from "@/i18n/provider";
 import "./globals.css";
+import "@/styles/controls.css";
+import "@/styles/shell.css";
+import "@/styles/tables.css";
+import "@/styles/dialog.css";
+import "@/styles/auth.css";
+import "@/styles/pages.css";
+import "@/styles/avatars.css";
 
 // Inter is a variable font here, so intermediate weights such as 510 and 590 (see DESIGN.md) render as designed.
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });

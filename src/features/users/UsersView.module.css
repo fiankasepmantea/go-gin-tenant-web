@@ -1,0 +1,71 @@
+.filters :global(.field) {
+  flex: 1 1 160px;
+}
+
+.cell-name-text strong {
+  display: block;
+  font-weight: 510;
+}
+
+.cell-name-text span {
+  display: block;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* The "More" menu of a row: a disclosure that opens in the flow of the cell, so the table never clips it. */
+.more {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.more > summary {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  border-color: transparent;
+  background: transparent;
+}
+
+.more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.more > summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-left: 8px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg) translateY(-2px);
+}
+
+.more[open] > summary::after {
+  transform: rotate(225deg);
+}
+
+.more-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text-muted);
+}
+
+.cell-name-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

@@ -45,6 +45,8 @@ export interface User {
   user_id: string;
   username: string;
   email: string;
+  // WhatsApp number in the form +628..., empty when none. Absent on an older API.
+  phone?: string;
   name: string;
   group_id: string | null;
   // Name of the group, sent by the API with every user (null: no group). Absent on an older API.

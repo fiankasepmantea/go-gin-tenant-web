@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { AppShell } from "@/components/AppShell";
+import { AppShell } from "@/features/shell/AppShell";
 import { COOKIE } from "@/lib/constants";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
